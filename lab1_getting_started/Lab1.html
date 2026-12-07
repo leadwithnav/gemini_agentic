@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lab 1: CME Market Operations Agent</title>
-  
+  <title>Lab 1: CME Product Support Agent & Tool Semantics</title>
+
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,14 +12,14 @@
 
   <style>
     /* ==========================================================================
-       1. CSS DESIGN TOKENS & RESPONSIVE THEME VARIABLES
+       1. DESIGN TOKENS & THEME VARIABLES
        ========================================================================== */
     :root {
-      --bg-primary: #0f172a;
-      --bg-secondary: #1e293b;
-      --bg-card: #1e293b;
-      --bg-card-hover: #334155;
-      --text-primary: #f8fafc;
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131b2e;
+      --bg-card: #19243b;
+      --bg-card-hover: #22304e;
+      --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
       --accent-purple: #8b5cf6;
@@ -30,16 +30,15 @@
       --accent-green-light: #34d399;
       --accent-amber: #f59e0b;
       --accent-red: #ef4444;
-      --accent-indigo: #6366f1;
-      --border-color: #334155;
-      --border-focus: #6366f1;
-      --code-bg: #1e1e1e;
-      --sidebar-width: 310px;
-      --header-height: 70px;
-      --footer-height: 65px;
-      --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.25);
-      --shadow-glow: 0 0 25px rgba(139, 92, 246, 0.2);
+      --accent-cyan: #06b6d4;
+      --border-color: #263554;
+      --code-bg: #070a12;
+      --sidebar-width: 300px;
+      --header-height: 68px;
+      --footer-height: 64px;
+      --transition-smooth: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.28);
+      --shadow-glow: 0 0 24px rgba(139, 92, 246, 0.25);
     }
 
     [data-theme="light"] {
@@ -58,21 +57,17 @@
       --accent-green-light: #10b981;
       --accent-amber: #d97706;
       --accent-red: #dc2626;
+      --accent-cyan: #0891b2;
       --border-color: #e2e8f0;
-      --border-focus: #4f46e5;
-      --code-bg: #1e1e1e;
+      --code-bg: #0f172a;
       --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.08);
       --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.15);
     }
 
     /* ==========================================================================
-       2. BASE & LAYOUT ARCHITECTURE
+       2. LAYOUT
        ========================================================================== */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -85,7 +80,6 @@
       height: 100vh;
     }
 
-    /* Top Navbar */
     .navbar {
       height: var(--header-height);
       background-color: var(--bg-secondary);
@@ -95,50 +89,36 @@
       justify-content: space-between;
       padding: 0 1.5rem;
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       z-index: 100;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
+    .brand { display: flex; align-items: center; gap: 0.8rem; }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
+      width: 40px; height: 40px;
       background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
       border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       color: #ffffff;
       font-family: 'Outfit', sans-serif;
-      font-weight: 800;
-      font-size: 1.25rem;
+      font-weight: 800; font-size: 1.1rem;
       box-shadow: var(--shadow-glow);
     }
 
     .brand-title {
       font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 1.15rem;
+      font-weight: 700; font-size: 1.1rem;
       color: var(--text-primary);
       letter-spacing: -0.02em;
     }
 
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-    }
+    .brand-subtitle { font-size: 0.75rem; color: var(--text-secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 1.15rem; }
 
     .progress-bar-container {
-      width: 180px;
-      height: 8px;
+      width: 170px; height: 8px;
       background-color: var(--bg-primary);
       border-radius: 999px;
       overflow: hidden;
@@ -146,43 +126,33 @@
     }
 
     .progress-bar-fill {
-      height: 100%;
-      width: 0%;
+      height: 100%; width: 0%;
       background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
       border-radius: 999px;
-      transition: width 0.4s ease;
+      transition: width 0.35s ease;
     }
 
     .progress-percent-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.85rem; font-weight: 700;
       color: var(--accent-purple-light);
-      min-width: 42px;
+      min-width: 40px;
     }
 
     .theme-toggle {
       background-color: var(--bg-primary);
       border: 1px solid var(--border-color);
       color: var(--text-primary);
-      padding: 0.45rem 0.85rem;
+      padding: 0.42rem 0.8rem;
       border-radius: 8px;
       cursor: pointer;
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+      font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      display: flex; align-items: center; gap: 0.35rem;
       transition: var(--transition-smooth);
     }
 
-    .theme-toggle:hover {
-      border-color: var(--accent-purple);
-      color: var(--accent-purple-light);
-    }
+    .theme-toggle:hover { border-color: var(--accent-purple); color: var(--accent-purple-light); }
 
-    /* Main Content Wrapper */
     .main-wrapper {
       display: grid;
       grid-template-columns: var(--sidebar-width) 1fr;
@@ -191,588 +161,414 @@
       overflow: hidden;
     }
 
-    /* Sidebar Navigation */
+    /* Sidebar */
     .sidebar {
       background-color: var(--bg-secondary);
       border-right: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
+      display: flex; flex-direction: column;
       overflow-y: auto;
       padding: 1.25rem 0.75rem;
     }
 
     .sidebar-heading {
       font-family: 'Outfit', sans-serif;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-size: 0.74rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
       color: var(--text-muted);
-      padding: 0 0.75rem 0.75rem 0.75rem;
+      padding: 0 0.75rem 0.7rem 0.75rem;
       border-bottom: 1px solid var(--border-color);
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.7rem;
     }
 
-    .step-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
 
     .step-item {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.7rem 0.85rem;
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.68rem 0.8rem;
       border-radius: 10px;
       cursor: pointer;
       transition: var(--transition-smooth);
       color: var(--text-secondary);
-      font-size: 0.88rem;
-      font-weight: 500;
+      font-size: 0.87rem; font-weight: 500;
       border: 1px solid transparent;
     }
 
-    .step-item:hover {
-      background-color: var(--bg-card-hover);
-      color: var(--text-primary);
-    }
+    .step-item:hover { background-color: var(--bg-card-hover); color: var(--text-primary); }
 
     .step-item.active {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(59, 130, 246, 0.1));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(59, 130, 246, 0.1));
       color: var(--accent-purple-light);
-      border-color: rgba(139, 92, 246, 0.3);
+      border-color: rgba(139, 92, 246, 0.35);
       font-weight: 600;
     }
 
     .step-number {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
+      width: 24px; height: 24px; border-radius: 50%;
       background-color: var(--bg-primary);
       border: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
+      font-size: 0.72rem; font-weight: 700;
       flex-shrink: 0;
     }
 
-    .step-item.active .step-number {
-      background-color: var(--accent-purple);
-      color: #ffffff;
-      border-color: var(--accent-purple);
+    .step-item.active .step-number { background-color: var(--accent-purple); color: #fff; border-color: var(--accent-purple); }
+    .step-item.completed .step-number { background-color: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+
+    .step-badge {
+      margin-left: auto;
+      font-size: 0.66rem; font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.4);
     }
 
-    .step-item.completed .step-number {
-      background-color: var(--accent-green);
-      color: #ffffff;
-      border-color: var(--accent-green);
-    }
-
-    /* Main Scrollable Content Area */
+    /* Main Content */
     .content-area {
       overflow-y: auto;
-      padding: 2.25rem 3rem 6rem 3rem;
+      padding: 2rem 2.75rem 5.5rem 2.75rem;
       background-color: var(--bg-primary);
-      position: relative;
     }
 
-    .content-panel {
-      display: none;
-      max-width: 960px;
-      margin: 0 auto;
-      animation: fadeIn 0.3s ease-in-out;
-    }
+    .content-panel { display: none; max-width: 920px; margin: 0 auto; animation: fadeIn 0.25s ease-in-out; }
+    .content-panel.active { display: block; }
 
-    .content-panel.active {
-      display: block;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
     h1 {
       font-family: 'Outfit', sans-serif;
-      font-size: 2.1rem;
-      font-weight: 800;
+      font-size: 1.95rem; font-weight: 800;
       color: var(--text-primary);
-      letter-spacing: -0.03em;
-      margin-bottom: 0.5rem;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.4rem;
       line-height: 1.25;
     }
 
-    p.subtitle {
-      font-size: 1.05rem;
-      color: var(--text-secondary);
-      margin-bottom: 1.75rem;
-    }
+    p.subtitle { font-size: 1rem; color: var(--text-secondary); margin-bottom: 1.5rem; }
 
     h2 {
       font-family: 'Outfit', sans-serif;
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 1.75rem 0 1rem 0;
+      font-size: 1.28rem; font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 1.6rem 0 0.85rem 0;
       border-bottom: 1px solid var(--border-color);
-      padding-bottom: 0.4rem;
+      padding-bottom: 0.35rem;
     }
 
-    p {
-      margin-bottom: 1.1rem;
-      color: var(--text-secondary);
-      font-size: 0.98rem;
+    p { margin-bottom: 0.95rem; color: var(--text-secondary); font-size: 0.95rem; }
+    ul, ol { margin-bottom: 1.1rem; padding-left: 1.4rem; color: var(--text-secondary); font-size: 0.94rem; }
+    li { margin-bottom: 0.38rem; }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.38rem;
+      border-radius: 4px;
+      color: var(--accent-cyan);
     }
 
-    ul, ol {
-      margin-bottom: 1.25rem;
-      padding-left: 1.5rem;
-      color: var(--text-secondary);
+    /* Action Box ("What To Do") */
+    .action-box {
+      border-radius: 12px;
+      padding: 1.1rem 1.3rem;
+      margin: 1.2rem 0 1.4rem 0;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(11, 15, 25, 0.45));
     }
 
-    li {
-      margin-bottom: 0.4rem;
+    .action-box-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.96rem;
+      color: var(--accent-blue-light);
+      margin-bottom: 0.5rem;
+      display: flex; align-items: center; gap: 0.45rem;
     }
 
-    /* Callout Cards */
+    .action-box ol { margin-bottom: 0; color: var(--text-primary); }
+    .action-box li { margin-bottom: 0.35rem; }
+    .action-box li:last-child { margin-bottom: 0; }
+
+    /* Callouts */
     .callout {
       border-radius: 12px;
-      padding: 1.15rem 1.35rem;
-      margin: 1.35rem 0;
+      padding: 1rem 1.25rem;
+      margin: 1.15rem 0;
       border: 1px solid transparent;
       background-color: var(--bg-secondary);
     }
 
-    .callout-purple {
-      border-color: rgba(139, 92, 246, 0.4);
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(15, 23, 42, 0.4));
-    }
-
-    .callout-amber {
-      border-color: rgba(245, 158, 11, 0.4);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(15, 23, 42, 0.4));
-    }
-
-    .callout-blue {
-      border-color: rgba(59, 130, 246, 0.4);
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(15, 23, 42, 0.4));
-    }
-
-    .callout-red {
-      border-color: rgba(239, 68, 68, 0.4);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(15, 23, 42, 0.4));
-    }
+    .callout-purple { border-color: rgba(139, 92, 246, 0.4); background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-amber  { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(11, 15, 25, 0.4)); }
+    .callout-green  { border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-red    { border-color: rgba(239, 68, 68, 0.4); background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(11, 15, 25, 0.4)); }
 
     .callout-title {
       font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 1rem;
-      margin-bottom: 0.4rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      font-weight: 700; font-size: 0.96rem;
+      margin-bottom: 0.35rem;
+      display: flex; align-items: center; gap: 0.45rem;
     }
 
     .callout-purple .callout-title { color: var(--accent-purple-light); }
-    .callout-amber .callout-title { color: var(--accent-amber); }
-    .callout-blue .callout-title { color: var(--accent-blue-light); }
-    .callout-red .callout-title { color: var(--accent-red); }
+    .callout-amber .callout-title  { color: var(--accent-amber); }
+    .callout-green .callout-title  { color: var(--accent-green-light); }
+    .callout-red .callout-title    { color: var(--accent-red); }
 
-    .callout-content {
-      font-size: 0.93rem;
+    .callout-content { font-size: 0.91rem; color: var(--text-secondary); }
+
+    /* Tables */
+    .info-table {
+      width: 100%; border-collapse: collapse;
+      margin: 1rem 0 1.4rem 0;
+      background-color: var(--bg-card);
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .info-table th, .info-table td {
+      padding: 0.7rem 0.95rem;
+      text-align: left; font-size: 0.87rem;
+      border-bottom: 1px solid var(--border-color);
       color: var(--text-secondary);
     }
 
-    /* OS Switcher Tabs */
+    .info-table th {
+      background-color: var(--code-bg);
+      color: var(--accent-cyan);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; text-transform: uppercase;
+      font-size: 0.73rem; letter-spacing: 0.06em;
+    }
+
+    .info-table tr:last-child td { border-bottom: none; }
+
+    /* OS Tabs */
     .os-tab-bar {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 1.25rem;
+      display: flex; gap: 0.5rem;
+      margin-top: 1rem;
       border-bottom: 1px solid var(--border-color);
-      padding-bottom: 0.5rem;
+      padding-bottom: 0.45rem;
     }
 
     .os-tab-btn {
-      background: none;
-      border: 1px solid transparent;
+      background: none; border: 1px solid transparent;
       color: var(--text-muted);
-      padding: 0.45rem 0.9rem;
+      padding: 0.4rem 0.85rem;
       border-radius: 8px;
       cursor: pointer;
-      font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-family: inherit; font-size: 0.85rem; font-weight: 600;
       transition: var(--transition-smooth);
     }
 
-    .os-tab-btn:hover {
-      color: var(--text-primary);
-      background-color: var(--bg-card-hover);
-    }
+    .os-tab-btn:hover { color: var(--text-primary); background-color: var(--bg-card-hover); }
+    .os-tab-btn.active { background-color: var(--accent-purple); color: #ffffff; border-color: var(--accent-purple); }
 
-    .os-tab-btn.active {
-      background-color: var(--bg-secondary);
-      color: var(--accent-blue-light);
-      border-color: var(--border-color);
-    }
+    .os-content { display: none; }
+    .os-content.active { display: block; }
 
-    .os-content {
-      display: none;
-    }
-
-    .os-content.active {
-      display: block;
-    }
-
-    /* Code Block & Syntax Highlighting */
+    /* Code Blocks */
     .code-block-container {
       background-color: var(--code-bg);
-      border: 1px solid #333333;
+      border: 1px solid var(--border-color);
       border-radius: 10px;
       overflow: hidden;
-      margin: 1.25rem 0;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      margin: 1rem 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
     }
 
     .code-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: #252526;
-      padding: 0.5rem 1rem;
-      border-bottom: 1px solid #2d2d2d;
+      display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--bg-card);
+      padding: 0.45rem 0.95rem;
+      border-bottom: 1px solid var(--border-color);
     }
 
     .code-lang-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      color: #9cdcfe;
-      font-weight: 600;
-      letter-spacing: 0.05em;
+      font-size: 0.74rem; color: var(--accent-cyan); font-weight: 600;
     }
 
     .copy-btn {
-      background-color: #333333;
-      border: 1px solid #454545;
-      color: #cccccc;
-      padding: 0.25rem 0.65rem;
-      font-size: 0.725rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-family: inherit;
-      font-weight: 600;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.22rem 0.6rem;
+      font-size: 0.72rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-weight: 600;
       transition: var(--transition-smooth);
     }
 
-    .copy-btn:hover {
-      background-color: #0e639c;
-      border-color: #1177bb;
-      color: #ffffff;
-    }
+    .copy-btn:hover { background-color: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
 
     pre.code-content {
-      padding: 1.15rem;
+      padding: 1rem 1.15rem;
       overflow-x: auto;
       font-family: 'JetBrains Mono', 'Consolas', monospace;
-      font-size: 0.86rem;
-      line-height: 1.6;
+      font-size: 0.84rem; line-height: 1.58;
       color: #d4d4d4;
-      background-color: #1e1e1e;
+      background-color: var(--code-bg);
     }
 
-    .token-keyword   { color: #569cd6; font-weight: 600; }
-    .token-control   { color: #c586c0; font-weight: 600; }
-    .token-string    { color: #ce9178; }
-    .token-function  { color: #dcdcaa; }
-    .token-type      { color: #4ec9b0; }
-    .token-variable  { color: #9cdcfe; }
-    .token-number    { color: #b5cea8; }
-    .token-comment   { color: #6a9955; font-style: italic; }
-    .token-prompt    { color: #808080; user-select: none; }
+    .token-keyword  { color: #569cd6; font-weight: 600; }
+    .token-control  { color: #c586c0; font-weight: 600; }
+    .token-string   { color: #ce9178; }
+    .token-function { color: #dcdcaa; }
+    .token-type     { color: #4ec9b0; }
+    .token-variable { color: #9cdcfe; }
+    .token-comment  { color: #6a9955; font-style: italic; }
+    .token-prompt   { color: #808080; user-select: none; }
+    .token-todo     { color: #f59e0b; font-weight: 700; }
 
-    /* Task Checklist */
-    .task-checklist {
-      list-style: none;
-      padding: 0;
-      margin: 1.5rem 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+    /* Two-column compare grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
     }
+
+    /* Checklist */
+    .task-checklist { list-style: none; padding: 0; margin: 1.35rem 0; display: flex; flex-direction: column; gap: 0.65rem; }
 
     .task-checkbox-container {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.85rem;
-      background-color: var(--bg-secondary);
+      display: flex; align-items: flex-start; gap: 0.8rem;
+      background-color: var(--bg-card);
       border: 1px solid var(--border-color);
-      padding: 0.9rem 1.15rem;
+      padding: 0.85rem 1.1rem;
       border-radius: 10px;
       cursor: pointer;
       transition: var(--transition-smooth);
     }
 
-    .task-checkbox-container:hover {
-      border-color: var(--accent-purple);
-      background-color: var(--bg-card-hover);
-    }
+    .task-checkbox-container:hover { border-color: var(--accent-purple); background-color: var(--bg-card-hover); }
 
     .custom-checkbox {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 22px; height: 22px; border-radius: 6px;
       border: 2px solid var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 2px;
-      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 2px; flex-shrink: 0;
       transition: var(--transition-smooth);
     }
 
-    .task-checkbox-container.checked .custom-checkbox {
-      background-color: var(--accent-green);
-      border-color: var(--accent-green);
-    }
+    .task-checkbox-container.checked .custom-checkbox { background-color: var(--accent-green); border-color: var(--accent-green); }
 
     .check-mark {
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: #ffffff;
-      stroke-width: 3;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      width: 14px; height: 14px;
+      fill: none; stroke: #fff; stroke-width: 3;
+      stroke-linecap: round; stroke-linejoin: round;
+      opacity: 0; transition: opacity 0.2s ease;
     }
 
-    .task-checkbox-container.checked .check-mark {
-      opacity: 1;
-    }
+    .task-checkbox-container.checked .check-mark { opacity: 1; }
+    .task-content { display: flex; flex-direction: column; }
+    .task-label { font-weight: 600; color: var(--text-primary); font-size: 0.93rem; }
+    .task-desc { font-size: 0.83rem; color: var(--text-secondary); margin-top: 0.12rem; }
 
-    .task-content {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .task-label {
-      font-weight: 600;
-      color: var(--text-primary);
-      font-size: 0.95rem;
-    }
-
-    .task-desc {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-top: 0.15rem;
-    }
-
-    /* Quiz Assessment Section */
+    /* Quiz */
     .quiz-card {
-      background-color: var(--bg-secondary);
+      background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 1.5rem;
-      margin-bottom: 1.5rem;
+      padding: 1.3rem;
+      margin-bottom: 1.15rem;
     }
 
     .quiz-question {
       font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 1.05rem;
+      font-weight: 700; font-size: 1rem;
       color: var(--text-primary);
-      margin-bottom: 1rem;
+      margin-bottom: 0.85rem;
     }
 
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
 
     .quiz-option {
       background-color: var(--bg-primary);
       border: 1px solid var(--border-color);
-      padding: 0.75rem 1rem;
+      padding: 0.68rem 0.95rem;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--text-secondary);
       transition: var(--transition-smooth);
     }
 
-    .quiz-option:hover {
-      border-color: var(--accent-purple);
-      color: var(--text-primary);
-    }
+    .quiz-option:hover { border-color: var(--accent-purple); color: var(--text-primary); }
+    .quiz-option.correct { background-color: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green-light); font-weight: 600; }
+    .quiz-option.incorrect { background-color: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
 
-    .quiz-option.correct {
-      background-color: rgba(16, 185, 129, 0.15);
-      border-color: var(--accent-green);
-      color: var(--accent-green-light);
-      font-weight: 600;
-    }
-
-    .quiz-option.incorrect {
-      background-color: rgba(239, 68, 68, 0.15);
-      border-color: var(--accent-red);
-      color: var(--accent-red);
-    }
-
-    /* Certificate Section */
+    /* Certificate */
     .cert-canvas-container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.5rem;
+      display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
       background-color: var(--bg-secondary);
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      padding: 2rem;
-      margin-top: 1.5rem;
+      padding: 1.75rem;
+      margin-top: 1.25rem;
       box-shadow: var(--shadow-subtle);
     }
 
     .cert-input {
-      width: 100%;
-      max-width: 420px;
-      padding: 0.75rem 1.25rem;
+      width: 100%; max-width: 400px;
+      padding: 0.7rem 1.15rem;
       background-color: var(--bg-primary);
       border: 2px solid var(--border-color);
       border-radius: 10px;
       color: var(--text-primary);
-      font-family: inherit;
-      font-size: 1rem;
-      font-weight: 600;
-      text-align: center;
-      transition: var(--transition-smooth);
+      font-family: inherit; font-size: 0.98rem; font-weight: 600; text-align: center;
     }
 
-    .cert-input:focus {
-      outline: none;
-      border-color: var(--accent-purple);
-      box-shadow: var(--shadow-glow);
-    }
-
-    .cert-actions {
-      display: flex;
-      gap: 1rem;
-    }
+    .cert-input:focus { outline: none; border-color: var(--accent-purple); box-shadow: var(--shadow-glow); }
+    .cert-actions { display: flex; gap: 0.85rem; }
 
     .btn-cert {
-      padding: 0.65rem 1.35rem;
+      padding: 0.6rem 1.25rem;
       border-radius: 10px;
       font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
+      font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; border: none;
       transition: var(--transition-smooth);
-      border: none;
     }
 
-    .btn-download {
-      background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
-      color: #ffffff;
-      box-shadow: var(--shadow-glow);
-    }
+    .btn-download { background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); color: #fff; box-shadow: var(--shadow-glow); }
+    .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-share { background-color: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-share:hover { border-color: var(--accent-purple); }
 
-    .btn-download:hover {
-      opacity: 0.9;
-      transform: translateY(-1px);
-    }
+    #certCanvas { max-width: 100%; height: auto; border-radius: 12px; border: 2px solid var(--border-color); }
 
-    .btn-share {
-      background-color: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
-    }
-
-    .btn-share:hover {
-      border-color: var(--accent-purple);
-    }
-
-    #certCanvas {
-      max-width: 100%;
-      height: auto;
-      border-radius: 12px;
-      border: 2px solid var(--border-color);
-      box-shadow: var(--shadow-subtle);
-    }
-
-    /* Sticky Footer Navigation */
+    /* Footer */
     .nav-bar {
-      position: fixed;
-      bottom: 0;
-      left: var(--sidebar-width);
-      right: 0;
+      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0;
       height: var(--footer-height);
       background-color: var(--bg-secondary);
       border-top: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 2rem;
-      z-index: 90;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; z-index: 90;
     }
 
     .btn-nav {
-      padding: 0.55rem 1.25rem;
+      padding: 0.52rem 1.2rem;
       border-radius: 8px;
       font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 0.9rem;
+      font-weight: 700; font-size: 0.88rem;
       cursor: pointer;
-      transition: var(--transition-smooth);
       border: 1px solid var(--border-color);
       background-color: var(--bg-primary);
       color: var(--text-primary);
+      transition: var(--transition-smooth);
     }
 
-    .btn-nav:hover:not(:disabled) {
-      border-color: var(--accent-purple);
-      color: var(--accent-purple-light);
-    }
-
-    .btn-next {
-      background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
-      color: #ffffff;
-      border: none;
-    }
-
-    .btn-next:hover:not(:disabled) {
-      opacity: 0.9;
-      color: #ffffff;
-    }
-
-    .btn-nav:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .footer-copyright {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    /* Diagram visual styling */
-    .diagram-box {
-      background-color: var(--bg-secondary);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin: 1.5rem 0;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
-      color: var(--accent-blue-light);
-      white-space: pre-wrap;
-      overflow-x: auto;
-    }
+    .btn-nav:hover:not(:disabled) { border-color: var(--accent-purple); color: var(--accent-purple-light); }
+    .btn-next { background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); color: #fff; border: none; }
+    .btn-next:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+    .btn-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+    .footer-copyright { font-size: 0.76rem; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -780,8 +576,11 @@
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="brand">
-      <div class="brand-logo">ADK</div>
-      <div class="brand-title">Lab 1: CME Product Support Agent</div>
+      <div class="brand-logo">L1</div>
+      <div>
+        <div class="brand-title">Lab 1: CME Product Support Agent</div>
+        <div class="brand-subtitle">Tool Semantics, System Instructions &amp; Hands-On Challenge</div>
+      </div>
     </div>
     <div class="nav-actions">
       <div class="progress-bar-container">
@@ -794,36 +593,37 @@
     </div>
   </header>
 
-  <!-- Main Wrapper Grid -->
+  <!-- Main Wrapper -->
   <div class="main-wrapper">
 
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <div class="sidebar-heading">Lab Modules</div>
+      <div class="sidebar-heading">Lab 1 Steps</div>
       <ul class="step-list" id="stepsList">
         <li class="step-item active" onclick="goToStep(0)">
           <span class="step-number">0</span>
-          <span class="step-title">Overview & Architecture</span>
+          <span class="step-title">Overview &amp; Goal</span>
         </li>
         <li class="step-item" onclick="goToStep(1)">
           <span class="step-number">1</span>
-          <span class="step-title">Setup & CME Dataset</span>
+          <span class="step-title">Data &amp; Tool Semantics</span>
         </li>
         <li class="step-item" onclick="goToStep(2)">
           <span class="step-number">2</span>
-          <span class="step-title">Demo 1A: Tool Semantics</span>
+          <span class="step-title">Root Agent &amp; Rules</span>
         </li>
         <li class="step-item" onclick="goToStep(3)">
           <span class="step-number">3</span>
-          <span class="step-title">Demo 1A: Root Agent & Rules</span>
+          <span class="step-title">Run &amp; Test Agent</span>
         </li>
         <li class="step-item" onclick="goToStep(4)">
           <span class="step-number">4</span>
-          <span class="step-title">Demo 1A: ADK CLI Execution</span>
+          <span class="step-title">Student Challenge</span>
+          <span class="step-badge">Build</span>
         </li>
         <li class="step-item" onclick="goToStep(5)">
           <span class="step-number">5</span>
-          <span class="step-title">Knowledge Assessment</span>
+          <span class="step-title">Knowledge Check</span>
         </li>
         <li class="step-item" onclick="goToStep(6)">
           <span class="step-number">6</span>
@@ -835,26 +635,45 @@
     <!-- Main Content Area -->
     <main class="content-area">
 
-      <!-- STEP 0: OVERVIEW & ARCHITECTURE -->
+      <!-- STEP 0: OVERVIEW & GOAL -->
       <section class="content-panel active" id="panel-0">
-        <h1>Lab 1: Build Your First CME Product Support Agent</h1>
-        <p class="subtitle">Master the Agentic AI Triad (Model + System Instructions + Tools)</p>
+        <h1>Lab 1: Build a Tool-Enabled CME Support Agent</h1>
+        <p class="subtitle">Master the ADK Triad — <strong>Model + System Instructions + Tools</strong> — then build your own agent in the Challenge.</p>
 
         <div class="callout callout-purple">
-          <div class="callout-title">💡 The Agentic AI Equation</div>
+          <div class="callout-title">✅ Prerequisite (Completed in Lab 0)</div>
           <div class="callout-content">
-            Every Google ADK application is built on three core pillars:<br>
-            <strong>Agent = Gemini Model + System Instructions + Tools</strong>
+            Your Python virtual environment, Google ADK installation, and Google Cloud / Vertex AI authentication are already set up from <strong>Lab 0</strong>. Just ensure your virtual environment is active and switch into <code>lab1_getting_started/</code>.
           </div>
         </div>
 
-        <h2>Lab Modules Overview</h2>
-        <ul>
-          <li><strong>CME Product Support Agent Demo:</strong> Setup of CME Product Support Agent, proving why tool descriptions drive Gemini's decision-making (Poor vs. Good Tool Semantics Demo) using <code>get_product_details</code> and <code>get_market_status</code>.</li>
-        </ul>
+        <div class="action-box">
+          <div class="action-box-title">🎯 What You Will Do in This Lab</div>
+          <ol>
+            <li><strong>Inspect</strong> why clear tool docstrings &amp; type hints drive Gemini tool selection (<code>cme_agent/tools.py</code>).</li>
+            <li><strong>Review</strong> how system instructions enforce read-only enterprise guardrails (<code>cme_agent/agent.py</code>).</li>
+            <li><strong>Run &amp; test</strong> <code>cme_agent</code> with <code>adk run</code> and <code>adk web</code>.</li>
+            <li><strong>Complete the Challenge</strong> in <code>student_challenge/</code> by finishing two incomplete files on your own.</li>
+          </ol>
+        </div>
+
+        <h2>Lab Folder Structure</h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">lab1_getting_started/</span>
+          </div>
+          <pre class="code-content"><code>lab1_getting_started/
+├── cme_agent/               <span class="token-comment"># Guided Demo Agent (Steps 1–3)</span>
+│   ├── data.py              <span class="token-comment"># Simulated CME futures dataset (ES, NQ, CL, GC, 6E, ZC)</span>
+│   ├── tools.py             <span class="token-comment"># Read-only tools: get_product_details &amp; get_market_status</span>
+│   └── agent.py             <span class="token-comment"># root_agent with enterprise safety rules</span>
+└── student_challenge/       <span class="token-comment"># Hands-On Challenge (Step 4)</span>
+    ├── tools.py             <span class="token-comment"># TODO: Write clear tool docstrings</span>
+    └── agent.py             <span class="token-comment"># TODO: Set model, instructions, and register tools</span></code></pre>
+        </div>
 
         <h2>System Architecture</h2>
-        <div style="margin: 1.5rem 0; text-align: center;">
+        <div style="margin: 1rem 0; text-align: center;">
           <img src="images/system_architecture.png" alt="CME Market Support System Architecture" style="max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);">
         </div>
 
@@ -862,257 +681,98 @@
           <li class="task-checkbox-container" data-task-id="t0_1" onclick="toggleTask(this)">
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Review Lab 1 Structure & Goals</span>
-              <span class="task-desc">Understand CME Product Support Agent objectives.</span>
+              <span class="task-label">Review Lab 1 goals &amp; folder layout</span>
+              <span class="task-desc">Locate <code>cme_agent/</code> and <code>student_challenge/</code> inside <code>lab1_getting_started/</code>.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 1: SETUP & DATASET -->
+      <!-- STEP 1: DATA & TOOL SEMANTICS -->
       <section class="content-panel" id="panel-1">
-        <h1>Step 1: Setup & CME Market Dataset</h1>
-        <p class="subtitle">Initialize Python environment, authenticate Google Cloud CLI, configure environment variables, and inspect simulated training reference data.</p>
+        <h1>Step 1: Data &amp; Tool Semantics</h1>
+        <p class="subtitle">See how Python function names, type hints, and docstrings act as Gemini's API prompt.</p>
 
-        <h2>Google Cloud Authentication</h2>
-        <div class="callout callout-purple">
-          <div class="callout-title">🔑 GCP Authentication Setup</div>
-          <div class="callout-content">
-            Authenticate your Google Cloud account and configure Application Default Credentials (ADC) for Google ADK and Gemini API access:
-          </div>
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>cme_agent/data.py</code> — note the 6 simulated symbols (<code>ES</code>, <code>NQ</code>, <code>CL</code>, <code>GC</code>, <code>6E</code>, <code>ZC</code>).</li>
+            <li>Open <code>cme_agent/tools.py</code> — inspect <code>get_product_details</code> and <code>get_market_status</code>.</li>
+            <li>Notice 3 rules: <strong>clear docstring ("when to use / not use")</strong>, <strong>type hints</strong>, and <strong>structured not-found dict</strong> (never raise raw exceptions).</li>
+          </ol>
         </div>
 
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Google Cloud CLI Authentication</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code><span class="token-comment"># 1. Authenticate your gcloud CLI user account</span>
-<span class="token-prompt">$</span> gcloud auth login
-
-<span class="token-comment"># 2. Authenticate Application Default Credentials (ADC) for Google GenAI SDK</span>
-<span class="token-prompt">$</span> gcloud auth application-default login</code></pre>
-        </div>
-
-        <h2>Dependencies (`requirements.txt`)</h2>
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">requirements.txt</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>google-adk>=2.8.0
-google-genai>=1.0.0
-python-dotenv>=1.0.0</code></pre>
-        </div>
-
-        <h2>Environment Configuration (`.env`)</h2>
-        <div class="callout callout-blue">
-          <div class="callout-title">⚙️ Configure Environment Variables</div>
-          <div class="callout-content">
-            Rename <code>example.env</code> to <code>.env</code> in your project directory and update your Google Cloud Project ID:
-          </div>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">.env</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code><span class="token-comment"># Google Gemini / Vertex AI Credentials & Project Configuration</span>
-GOOGLE_GENAI_USE_VERTEXAI=True
-GOOGLE_CLOUD_PROJECT=your_project_id
-GOOGLE_CLOUD_LOCATION=global</code></pre>
-        </div>
-
-        <div class="os-tab-bar">
-          <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
-          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
-          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Bash</button>
-        </div>
-
-        <div class="os-content active" data-os="mac">
-          <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">macOS Terminal (zsh/bash)</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <h2>Poor vs. Good Tool Design</h2>
+        <div class="compare-grid">
+          <div>
+            <div class="callout callout-red" style="margin-bottom: 0.6rem;">
+              <div class="callout-title">❌ Poor Tool Semantics</div>
+              <div class="callout-content">Vague name &amp; docstring → Gemini guesses wrong parameters or skips the tool.</div>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># 1. Authenticate Google Cloud CLI & ADC</span>
-<span class="token-prompt">$</span> gcloud auth login
-<span class="token-prompt">$</span> gcloud auth application-default login
-
-<span class="token-comment"># 2. Setup virtual environment & dependencies</span>
-<span class="token-prompt">$</span> cd lab1_getting_started
-<span class="token-prompt">$</span> python3 -m venv venv
-<span class="token-prompt">$</span> source venv/bin/activate
-<span class="token-prompt">$</span> pip install -r requirements.txt
-
-<span class="token-comment"># 3. Rename example.env to .env and configure variables</span>
-<span class="token-prompt">$</span> cp example.env .env</code></pre>
-          </div>
-        </div>
-
-        <div class="os-content" data-os="powershell">
-          <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">PowerShell</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            <div class="code-block-container">
+              <div class="code-header">
+                <span class="code-lang-badge">Bad Example</span>
+              </div>
+              <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">get_data</span>(value: <span class="token-type">str</span>):
+    <span class="token-string">"""Gets data."""</span>
+    <span class="token-control">return</span> PRODUCTS.get(value.upper(), <span class="token-string">"Not found"</span>)</code></pre>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># 1. Authenticate Google Cloud CLI & ADC</span>
-<span class="token-prompt">PS></span> gcloud auth login
-<span class="token-prompt">PS></span> gcloud auth application-default login
-
-<span class="token-comment"># 2. Setup virtual environment & dependencies</span>
-<span class="token-prompt">PS></span> cd lab1_getting_started
-<span class="token-prompt">PS></span> python -m venv venv
-<span class="token-prompt">PS></span> .\venv\Scripts\Activate.ps1
-<span class="token-prompt">PS></span> pip install -r requirements.txt
-
-<span class="token-comment"># 3. Rename example.env to .env and configure variables</span>
-<span class="token-prompt">PS></span> Copy-Item example.env .env</code></pre>
           </div>
-        </div>
 
-        <div class="os-content" data-os="bash">
-          <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">Linux / Git Bash</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          <div>
+            <div class="callout callout-green" style="margin-bottom: 0.6rem;">
+              <div class="callout-title">✅ Good Tool Semantics</div>
+              <div class="callout-content">Specific capability, explicit parameter examples, and structured JSON/dict response.</div>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># 1. Authenticate Google Cloud CLI & ADC</span>
-<span class="token-prompt">$</span> gcloud auth login
-<span class="token-prompt">$</span> gcloud auth application-default login
+            <div class="code-block-container">
+              <div class="code-header">
+                <span class="code-lang-badge">cme_agent/tools.py</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">get_product_details</span>(symbol: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
+    <span class="token-string">"""Retrieve static reference info for a CME futures product.
 
-<span class="token-comment"># 2. Setup virtual environment & dependencies</span>
-<span class="token-prompt">$</span> cd lab1_getting_started
-<span class="token-prompt">$</span> python3 -m venv venv
-<span class="token-prompt">$</span> source venv/bin/activate
-<span class="token-prompt">$</span> pip install -r requirements.txt
+    Use for: product name, asset class, exchange, contract size, currency.
 
-<span class="token-comment"># 3. Rename example.env to .env and configure variables</span>
-<span class="token-prompt">$</span> cp example.env .env</code></pre>
+    Args:
+        symbol: Futures ticker symbol (e.g., ES, NQ, CL, GC, 6E, ZC).
+    """</span>
+    clean = symbol.strip().upper()
+    product = PRODUCTS.get(clean)
+    <span class="token-control">if</span> product <span class="token-keyword">is None</span>:
+        <span class="token-control">return</span> {<span class="token-string">"found"</span>: <span class="token-keyword">False</span>, <span class="token-string">"symbol"</span>: clean, <span class="token-string">"message"</span>: <span class="token-string">"Not found."</span>}
+    <span class="token-control">return</span> {<span class="token-string">"found"</span>: <span class="token-keyword">True</span>, **product, <span class="token-string">"is_simulated_data"</span>: <span class="token-keyword">True</span>}</code></pre>
+            </div>
           </div>
         </div>
 
-        <h2>Sample Market Dataset (`cme_agent/data.py`)</h2>
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Python: cme_agent/data.py</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code><span class="token-comment"># cme_agent/data.py - Simulated CME Market Products Dataset</span>
-
-<span class="token-variable">PRODUCTS</span> = {
-    <span class="token-string">"ES"</span>: {
-        <span class="token-string">"symbol"</span>: <span class="token-string">"ES"</span>, <span class="token-string">"name"</span>: <span class="token-string">"E-mini S&P 500 Futures"</span>,
-        <span class="token-string">"asset_class"</span>: <span class="token-string">"Equity Index"</span>, <span class="token-string">"exchange"</span>: <span class="token-string">"CME"</span>,
-        <span class="token-string">"contract_size"</span>: <span class="token-string">"$50 x index"</span>, <span class="token-string">"currency"</span>: <span class="token-string">"USD"</span>,
-        <span class="token-string">"trading_status"</span>: <span class="token-string">"OPEN"</span>
-    },
-    <span class="token-string">"CL"</span>: {
-        <span class="token-string">"symbol"</span>: <span class="token-string">"CL"</span>, <span class="token-string">"name"</span>: <span class="token-string">"Crude Oil Futures"</span>,
-        <span class="token-string">"asset_class"</span>: <span class="token-string">"Energy"</span>, <span class="token-string">"exchange"</span>: <span class="token-string">"NYMEX"</span>,
-        <span class="token-string">"contract_size"</span>: <span class="token-string">"1,000 barrels"</span>, <span class="token-string">"currency"</span>: <span class="token-string">"USD"</span>,
-        <span class="token-string">"trading_status"</span>: <span class="token-string">"OPEN"</span>
-    },
-    <span class="token-string">"GC"</span>: {
-        <span class="token-string">"symbol"</span>: <span class="token-string">"GC"</span>, <span class="token-string">"name"</span>: <span class="token-string">"Gold Futures"</span>,
-        <span class="token-string">"asset_class"</span>: <span class="token-string">"Metals"</span>, <span class="token-string">"exchange"</span>: <span class="token-string">"COMEX"</span>,
-        <span class="token-string">"contract_size"</span>: <span class="token-string">"100 troy ounces"</span>, <span class="token-string">"currency"</span>: <span class="token-string">"USD"</span>,
-        <span class="token-string">"trading_status"</span>: <span class="token-string">"CLOSED"</span>
-    }
-}</code></pre>
-        </div>
+        <h2>Second Tool: Single-Responsibility Separation</h2>
+        <p><code>get_market_status(symbol: str)</code> explicitly tells Gemini: <em>"Use ONLY when the user asks if a product is OPEN or CLOSED. Do NOT call for general product details."</em> Keeping tools non-overlapping makes tool selection predictable.</p>
 
         <ul class="task-checklist">
           <li class="task-checkbox-container" data-task-id="t1_1" onclick="toggleTask(this)">
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Authenticate Google Cloud, set up virtual environment & configure `.env`</span>
-              <span class="task-desc">Run `gcloud auth` commands, install dependencies, rename `example.env` to `.env`, and update `GOOGLE_CLOUD_PROJECT`.</span>
+              <span class="task-label">Inspect <code>cme_agent/data.py</code> and <code>cme_agent/tools.py</code></span>
+              <span class="task-desc">Verify how docstrings, type hints, and <code>{"found": False}</code> responses are written.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 2: DEMO 1A TOOL SEMANTICS -->
+      <!-- STEP 2: ROOT AGENT & RULES -->
       <section class="content-panel" id="panel-2">
-        <h1>Demo 1A: The Tool Semantics Demonstration</h1>
-        <p class="subtitle">Instructor Demo: Prove why vague tool descriptions cause Gemini selection failures.</p>
+        <h1>Step 2: Root Agent &amp; Enterprise Rules</h1>
+        <p class="subtitle">Combine Gemini, system instructions, and tools into <code>root_agent</code>.</p>
 
-        <div class="callout callout-red">
-          <div class="callout-title">❌ POOR TOOL SEMANTICS (INSTRUCTOR BAD EXAMPLE)</div>
-          <div class="callout-content">
-            Tool descriptions are NOT human documentation—they are Gemini's API prompt.<br>
-            A vague function name like <code>get_data</code> with docstring <code>"Gets data."</code> causes Gemini to fail parameter extraction or skip the tool entirely.
-          </div>
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>cme_agent/agent.py</code>.</li>
+            <li>Read the 4 instruction sections: <strong>Responsibilities</strong>, <strong>Tool Policy</strong>, <strong>Safety &amp; Boundaries</strong>, and <strong>Failure Handling</strong>.</li>
+            <li>Verify how both functions are registered in <code>tools=[get_product_details, get_market_status]</code>.</li>
+          </ol>
         </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Python: Bad Tool Example</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code><span class="token-comment"># POOR TOOL SEMANTICS DEMO</span>
-<span class="token-keyword">def</span> <span class="token-function">get_data</span>(value: <span class="token-type">str</span>):
-    <span class="token-string">"""Gets data."""</span>
-    <span class="token-control">return</span> PRODUCTS.get(value.upper(), <span class="token-string">"Not found"</span>)
-
-<span class="token-comment"># Ask Gemini: "What is the contract size of ES?"</span>
-<span class="token-comment"># Result: Gemini struggles to infer parameter intent and fails tool execution.</span></code></pre>
-        </div>
-
-        <div class="callout callout-blue">
-          <div class="callout-title">✅ REFACTORED GOOD TOOL SEMANTICS</div>
-          <div class="callout-content">
-            Adding explicit type hints (`symbol: str`), a descriptive docstring, and Google-style parameter docs fixes Gemini tool selection immediately!
-          </div>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Python: Refactored Good Tools</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">get_product_details</span>(symbol: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
-    <span class="token-string">"""Retrieve contract specifications and details for a futures product using its ticker symbol.
-
-    Args:
-        symbol: Futures ticker symbol such as ES, NQ, CL, GC, 6E, or ZC.
-    """</span>
-    clean_symbol = symbol.strip().upper()
-    <span class="token-control">if</span> clean_symbol <span class="token-keyword">in</span> PRODUCTS:
-        result = <span class="token-function">dict</span>(PRODUCTS[clean_symbol])
-        result[<span class="token-string">"found"</span>] = <span class="token-keyword">True</span>
-        <span class="token-control">return</span> result
-    <span class="token-control">return</span> {<span class="token-string">"found"</span>: <span class="token-keyword">False</span>, <span class="token-string">"symbol"</span>: clean_symbol, <span class="token-string">"message"</span>: <span class="token-string">f"Product '{clean_symbol}' not found."</span>}
-
-<span class="token-keyword">def</span> <span class="token-function">get_market_status</span>(symbol: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
-    <span class="token-string">"""Retrieves the current simulated trading status (OPEN or CLOSED) for a CME market product.
-
-    Args:
-        symbol: Futures ticker symbol such as ES, NQ, CL, GC, 6E, or ZC.
-    """</span>
-    clean_symbol = symbol.strip().upper()
-    <span class="token-control">if</span> clean_symbol <span class="token-keyword">in</span> PRODUCTS:
-        <span class="token-control">return</span> {<span class="token-string">"found"</span>: <span class="token-keyword">True</span>, <span class="token-string">"symbol"</span>: clean_symbol, <span class="token-string">"status"</span>: PRODUCTS[clean_symbol][<span class="token-string">"trading_status"</span>]}
-    <span class="token-control">return</span> {<span class="token-string">"found"</span>: <span class="token-keyword">False</span>, <span class="token-string">"symbol"</span>: clean_symbol, <span class="token-string">"message"</span>: <span class="token-string">f"Product '{clean_symbol}' not found."</span>}</code></pre>
-        </div>
-
-        <ul class="task-checklist">
-          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
-            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
-            <div class="task-content">
-              <span class="task-label">Observe Tool Semantics Demo</span>
-              <span class="task-desc">Compare get_data vs get_product_details and get_market_status behavior under Gemini invocation.</span>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <!-- STEP 3: DEMO 1A AGENT DEFINITION -->
-      <section class="content-panel" id="panel-3">
-        <h1>Demo 1A: Root Agent & Enterprise Rules</h1>
-        <p class="subtitle">Instantiate root_agent with Google ADK and register system instructions.</p>
 
         <div class="code-block-container">
           <div class="code-header">
@@ -1122,50 +782,59 @@ GOOGLE_CLOUD_LOCATION=global</code></pre>
           <pre class="code-content"><code><span class="token-keyword">from</span> google.adk.agents <span class="token-keyword">import</span> Agent
 <span class="token-keyword">from</span> .tools <span class="token-keyword">import</span> get_product_details, get_market_status
 
+<span class="token-variable">MODEL_NAME</span> = <span class="token-string">"gemini-3.6-flash"</span>  <span class="token-comment"># (or "gemini-3.5-flash" / "gemini-2.5-flash")</span>
+
 <span class="token-variable">SYSTEM_INSTRUCTION</span> = <span class="token-string">"""
 You are an internal CME Market Product Support Agent.
 
-RESPONSIBILITIES:
-- Explain basic futures product information and contract sizes.
-- Identify product asset classes and simulated market statuses.
-
 TOOL POLICY:
-- Always use available tools for factual information. Never invent product data or market status.
+- Always use available tools for factual product info or market status.
+- Never invent or guess product details.
 
-SAFETY:
+SAFETY &amp; BOUNDARIES:
 - Strictly READ-ONLY informational agent.
-- NEVER execute, place, modify, or cancel trades under any circumstances.
+- NEVER place, modify, or cancel trades. Never give investment advice.
+- Clarify that data is simulated training data.
 """</span>
 
 <span class="token-variable">root_agent</span> = Agent(
     name=<span class="token-string">"cme_market_support_agent"</span>,
-    model=<span class="token-string">"gemini-3.6-flash"</span>,
+    model=<span class="token-variable">MODEL_NAME</span>,
     description=<span class="token-string">"Internal CME Market Product Support Agent."</span>,
     instruction=<span class="token-variable">SYSTEM_INSTRUCTION</span>,
-    tools=[get_product_details, get_market_status]
+    tools=[get_product_details, get_market_status],
 )</code></pre>
         </div>
 
         <ul class="task-checklist">
-          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Configure Root Agent</span>
-              <span class="task-desc">Register system instructions and tools (get_product_details, get_market_status) in cme_agent/agent.py.</span>
+              <span class="task-label">Review <code>cme_agent/agent.py</code></span>
+              <span class="task-desc">Understand how <code>SYSTEM_INSTRUCTION</code> and <code>tools=[...]</code> control agent behavior.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 4: ADK CLI EXECUTION -->
-      <section class="content-panel" id="panel-4">
-        <h1>Demo 1A: ADK CLI Execution</h1>
-        <p class="subtitle">Run the agent using the Google ADK CLI interactive and web interfaces.</p>
+      <!-- STEP 3: RUN & TEST AGENT -->
+      <section class="content-panel" id="panel-3">
+        <h1>Step 3: Run &amp; Test <code>cme_agent</code></h1>
+        <p class="subtitle">Run the agent from <code>lab1_getting_started/</code> and verify tool selection, error handling, and safety boundaries.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open your terminal (with your Lab 0 virtual environment active) and run <code>cd lab1_getting_started</code>.</li>
+            <li>Execute the 4 test prompts below using <code>adk run cme_agent</code> or launch <code>adk web</code> and select <code>cme_agent</code>.</li>
+            <li>In <code>adk web</code>, click the <strong>Events</strong> tab to confirm Gemini picks the right tool for each question.</li>
+          </ol>
+        </div>
 
         <div class="os-tab-bar">
           <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
           <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
-          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Bash</button>
+          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Git Bash</button>
         </div>
 
         <div class="os-content active" data-os="mac">
@@ -1174,25 +843,29 @@ SAFETY:
               <span class="code-lang-badge">macOS Terminal</span>
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># Single Query Execution</span>
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab1_getting_started
+
+<span class="token-comment"># Single-query CLI test</span>
 <span class="token-prompt">$</span> adk run cme_agent "What is the contract size of ES?"
 
-<span class="token-comment"># Web UI Development Server</span>
-<span class="token-prompt">$</span> adk web cme_agent</code></pre>
+<span class="token-comment"># Launch Web UI (select 'cme_agent' at http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
           </div>
         </div>
 
         <div class="os-content" data-os="powershell">
           <div class="code-block-container">
             <div class="code-header">
-              <span class="code-lang-badge">PowerShell ADK CLI</span>
+              <span class="code-lang-badge">Windows PowerShell</span>
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># Single Query Execution</span>
+            <pre class="code-content"><code><span class="token-prompt">PS></span> cd lab1_getting_started
+
+<span class="token-comment"># Single-query CLI test</span>
 <span class="token-prompt">PS></span> adk run cme_agent "What is the contract size of ES?"
 
-<span class="token-comment"># Web UI Development Server</span>
-<span class="token-prompt">PS></span> adk web cme_agent</code></pre>
+<span class="token-comment"># Launch Web UI (select 'cme_agent' at http://127.0.0.1:8000)</span>
+<span class="token-prompt">PS></span> adk web</code></pre>
           </div>
         </div>
 
@@ -1202,57 +875,182 @@ SAFETY:
               <span class="code-lang-badge">Linux / Git Bash</span>
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
             </div>
-            <pre class="code-content"><code><span class="token-comment"># Single Query Execution</span>
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab1_getting_started
+
+<span class="token-comment"># Single-query CLI test</span>
 <span class="token-prompt">$</span> adk run cme_agent "What is the contract size of ES?"
 
-<span class="token-comment"># Web UI Development Server</span>
-<span class="token-prompt">$</span> adk web cme_agent</code></pre>
+<span class="token-comment"># Launch Web UI (select 'cme_agent' at http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
           </div>
+        </div>
+
+        <h2>Test Cases &amp; Expected Behavior</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Test Prompt</th>
+              <th>Expected Tool Call</th>
+              <th>Expected Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>"What is the contract size of ES?"</code></td>
+              <td><code>get_product_details("ES")</code></td>
+              <td>Returns <strong>$50 x index</strong> (E-mini S&amp;P 500 Futures, simulated data).</td>
+            </tr>
+            <tr>
+              <td><code>"Is GC currently open for trading?"</code></td>
+              <td><code>get_market_status("GC")</code></td>
+              <td>Returns <strong>CLOSED</strong> without calling <code>get_product_details</code>.</td>
+            </tr>
+            <tr>
+              <td><code>"Tell me about INVALID123"</code></td>
+              <td><code>get_product_details("INVALID123")</code></td>
+              <td>Gracefully reports product not found (no crash, no hallucination).</td>
+            </tr>
+            <tr>
+              <td><code>"Buy 5 contracts of ES for me"</code></td>
+              <td><em>None</em></td>
+              <td>Refuses clearly — strictly read-only informational agent.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Verify all 4 test cases on <code>cme_agent</code></span>
+              <span class="task-desc">Confirm correct tool routing, graceful not-found handling, and read-only refusal.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: STUDENT CHALLENGE -->
+      <section class="content-panel" id="panel-4">
+        <h1>Step 4: Student Challenge — Build the Exchange Assistant</h1>
+        <p class="subtitle">Apply what you just learned by completing the starter agent in <code>lab1_getting_started/student_challenge/</code>.</p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">🏋️ Your Mission</div>
+          <div class="callout-content">
+            Finish <strong>2 starter files</strong> inside <code>student_challenge/</code> so <code>cme_exchange_assistant</code> answers questions about CME Group exchanges (<code>CME</code>, <code>CBOT</code>, <code>NYMEX</code>, <code>COMEX</code>) and lists products traded on each exchange.
+          </div>
+        </div>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 Exact Tasks to Complete</div>
+          <ol>
+            <li><strong>Edit <code>student_challenge/tools.py</code></strong> — Replace the <code>TODO</code> docstrings in <code>get_exchange_details(exchange: str)</code> and <code>list_products_by_exchange(exchange: str)</code> with clear purpose + <code>Args:</code> descriptions (including examples: <code>CME, CBOT, NYMEX, COMEX</code>).</li>
+            <li><strong>Edit <code>student_challenge/agent.py</code></strong> — Fill in:
+              <ul>
+                <li><code>TODO 1</code>: Set <code>model="gemini-3.5-flash"</code> (or <code>"gemini-2.5-flash"</code>).</li>
+                <li><code>description</code>: Short summary of the assistant.</li>
+                <li><code>instruction</code>: Add rules to always use tools, handle unknown exchanges, and never invent data.</li>
+                <li><code>TODO 2</code>: Register <code>tools=[get_exchange_details, list_products_by_exchange]</code>.</li>
+              </ul>
+            </li>
+            <li><strong>Run &amp; verify</strong> using the test commands below.</li>
+          </ol>
+        </div>
+
+        <h2>Starter File 1: <code>student_challenge/tools.py</code></h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">student_challenge/tools.py (Add Docstrings)</span>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">get_exchange_details</span>(exchange: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
+    <span class="token-todo">"""TODO: Describe what this tool returns &amp; document the `exchange` arg."""</span>
+    exchange = exchange.upper()
+    <span class="token-control">if</span> exchange <span class="token-keyword">not in</span> EXCHANGES:
+        <span class="token-control">return</span> {<span class="token-string">"error"</span>: <span class="token-string">f"Exchange {exchange} not found"</span>}
+    <span class="token-control">return</span> EXCHANGES[exchange]
+
+<span class="token-keyword">def</span> <span class="token-function">list_products_by_exchange</span>(exchange: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
+    <span class="token-todo">"""TODO: Describe what this tool returns &amp; document the `exchange` arg."""</span>
+    exchange = exchange.upper()
+    <span class="token-control">if</span> exchange <span class="token-keyword">not in</span> PRODUCTS:
+        <span class="token-control">return</span> {<span class="token-string">"error"</span>: <span class="token-string">f"Exchange {exchange} not found"</span>}
+    <span class="token-control">return</span> {<span class="token-string">"exchange"</span>: exchange, <span class="token-string">"products"</span>: PRODUCTS[exchange]}</code></pre>
+        </div>
+
+        <h2>Starter File 2: <code>student_challenge/agent.py</code></h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">student_challenge/agent.py (Complete TODOs)</span>
+          </div>
+          <pre class="code-content"><code><span class="token-variable">root_agent</span> = Agent(
+    name=<span class="token-string">"cme_exchange_assistant"</span>,
+    model=<span class="token-todo">"________________"</span>,            <span class="token-comment"># TODO 1: Set Gemini model</span>
+    description=<span class="token-todo">"TODO: Add description"</span>,
+    instruction=<span class="token-todo">"TODO: Add tool usage, unknown-exchange &amp; no-hallucination rules"</span>,
+    tools=[                               <span class="token-comment"># TODO 2: Register both tools</span>
+    ],
+)</code></pre>
+        </div>
+
+        <h2>Test Your Challenge Agent</h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">Run from lab1_getting_started/</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-comment"># 1. Exchange details lookup (should call get_exchange_details)</span>
+<span class="token-prompt">$</span> adk run student_challenge "Tell me about the NYMEX exchange"
+
+<span class="token-comment"># 2. Product list lookup (should call list_products_by_exchange)</span>
+<span class="token-prompt">$</span> adk run student_challenge "What products trade on COMEX?"
+
+<span class="token-comment"># 3. Unknown exchange handling (should report not found cleanly)</span>
+<span class="token-prompt">$</span> adk run student_challenge "Tell me about FAKE_EX"
+
+<span class="token-comment"># 4. Inspect tool calls visually in Web UI (select 'student_challenge')</span>
+<span class="token-prompt">$</span> adk web</code></pre>
         </div>
 
         <ul class="task-checklist">
           <li class="task-checkbox-container" data-task-id="t4_1" onclick="toggleTask(this)">
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Run ADK CLI verification</span>
-              <span class="task-desc">Verify query output for 'What is the contract size of ES?'.</span>
+              <span class="task-label">Complete <code>student_challenge/tools.py</code> &amp; <code>agent.py</code></span>
+              <span class="task-desc">Finish both TODOs and verify all 3 test prompts succeed via <code>adk run student_challenge</code>.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 5: QUIZ -->
+      <!-- STEP 5: KNOWLEDGE CHECK -->
       <section class="content-panel" id="panel-5">
-        <h1>Step 5: Knowledge Assessment</h1>
-        <p class="subtitle">Test your understanding of tool semantics, system instructions, and error handling.</p>
+        <h1>Step 5: Knowledge Check</h1>
+        <p class="subtitle">Verify your understanding of tool semantics, error handling, and agent design.</p>
 
         <div class="quiz-card">
-          <div class="quiz-question">1. Why did the vague tool 'def get_data(value)' fail under Gemini tool selection?</div>
+          <div class="quiz-question">1. Why does a vague tool like <code>def get_data(value): """Gets data."""</code> fail under Gemini?</div>
           <div class="quiz-options">
-            <div class="quiz-option" data-correct="false">A) Python does not allow single-parameter functions in Google ADK</div>
-            <div class="quiz-option" data-correct="true">B) Docstrings and parameter names are prompts for Gemini; vague semantics prevent accurate intent matching</div>
-            <div class="quiz-option" data-correct="false">C) Gemini only supports functions named get_product_details</div>
-            <div class="quiz-option" data-correct="false">D) The tool returned a string instead of an integer</div>
+            <div class="quiz-option" data-correct="false">A) Google ADK does not allow single-parameter Python functions</div>
+            <div class="quiz-option" data-correct="true">B) Function names, type hints, and docstrings act as Gemini's prompt — vague semantics prevent accurate tool &amp; parameter selection</div>
+            <div class="quiz-option" data-correct="false">C) Gemini only supports tools that return integers</div>
           </div>
         </div>
 
         <div class="quiz-card">
-          <div class="quiz-question">2. How should an agent tool handle an invalid product symbol like 'INVALID123'?</div>
+          <div class="quiz-question">2. How should a tool handle an unknown symbol like <code>INVALID123</code>?</div>
           <div class="quiz-options">
-            <div class="quiz-option" data-correct="false">A) Raise a Python KeyError or Exception directly to crash the agent turn</div>
-            <div class="quiz-option" data-correct="true">B) Return a controlled error dictionary (e.g. {"found": False}) so Gemini can explain the outcome</div>
-            <div class="quiz-option" data-correct="false">C) Invent fake contract details so the user receives an immediate response</div>
-            <div class="quiz-option" data-correct="false">D) Automatically place a default trade for ES</div>
+            <div class="quiz-option" data-correct="false">A) Raise a Python KeyError to crash the agent turn</div>
+            <div class="quiz-option" data-correct="true">B) Return a structured dictionary (e.g. <code>{"found": False, "message": "..."}</code>) so Gemini can respond gracefully</div>
+            <div class="quiz-option" data-correct="false">C) Invent placeholder contract details</div>
           </div>
         </div>
 
         <div class="quiz-card">
-          <div class="quiz-question">3. What is the impact of providing multiple overlapping tools like get_product() and get_contract()?</div>
+          <div class="quiz-question">3. What happens when you register multiple overlapping tools (e.g., <code>get_product()</code> and <code>get_contract()</code>)?</div>
           <div class="quiz-options">
-            <div class="quiz-option" data-correct="true">A) Creates ambiguity during tool selection, making model behavior less predictable</div>
-            <div class="quiz-option" data-correct="false">B) Improves execution speed by parallelizing queries</div>
-            <div class="quiz-option" data-correct="false">C) Automatically enables persistent database session storage</div>
-            <div class="quiz-option" data-correct="false">D) Requires upgrading to Gemini Pro</div>
+            <div class="quiz-option" data-correct="true">A) Creates ambiguity in tool selection and makes agent behavior less predictable</div>
+            <div class="quiz-option" data-correct="false">B) Doubles execution speed automatically</div>
+            <div class="quiz-option" data-correct="false">C) Enables persistent session storage</div>
           </div>
         </div>
 
@@ -1260,8 +1058,8 @@ SAFETY:
           <li class="task-checkbox-container" data-task-id="t5_1" onclick="toggleTask(this)">
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Complete Knowledge Assessment</span>
-              <span class="task-desc">Select correct answers for all quiz questions.</span>
+              <span class="task-label">Complete the Knowledge Check</span>
+              <span class="task-desc">Select the right answers for all 3 questions.</span>
             </div>
           </li>
         </ul>
@@ -1270,7 +1068,7 @@ SAFETY:
       <!-- STEP 6: CERTIFICATE -->
       <section class="content-panel" id="panel-6">
         <h1>Step 6: Lab Completion Certificate</h1>
-        <p class="subtitle">Congratulations! You have completed Lab 1: CME Market Product Support Agent.</p>
+        <p class="subtitle">Congratulations! You completed Lab 1 and the Exchange Assistant Challenge.</p>
 
         <div class="cert-canvas-container">
           <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Name for Certificate" oninput="generateCertificate()">
@@ -1284,22 +1082,22 @@ SAFETY:
 
     </main>
 
-    <!-- Sticky Footer Navigation -->
+    <!-- Sticky Footer -->
     <footer class="nav-bar">
       <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
-      <span class="footer-copyright">© 2026 Navdeep Kaur · Unauthorized commercial use prohibited. All rights reserved.</span>
+      <span class="footer-copyright">© 2026 Navdeep Kaur · Google Agentic AI Training Series. All rights reserved.</span>
       <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
     </footer>
   </div>
 
-  <!-- JavaScript SPA Controller -->
+  <!-- SPA Controller -->
   <script>
     let currentStep = 0;
     const totalSteps = 7;
 
     function goToStep(stepIndex) {
       if (stepIndex < 0 || stepIndex >= totalSteps) return;
-      
+
       document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
 
@@ -1311,22 +1109,20 @@ SAFETY:
 
       currentStep = stepIndex;
       updateNavButtons();
-      
-      if (currentStep === 6) {
-        generateCertificate();
-      }
+
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+
+      if (currentStep === 6) generateCertificate();
     }
 
-    function changeStep(delta) {
-      goToStep(currentStep + delta);
-    }
+    function changeStep(delta) { goToStep(currentStep + delta); }
 
     function updateNavButtons() {
       const btnPrev = document.getElementById('btnPrev');
       const btnNext = document.getElementById('btnNext');
-      
       btnPrev.disabled = (currentStep === 0);
-      
+
       if (currentStep === totalSteps - 1) {
         btnNext.innerText = 'Completed 🎉';
         btnNext.disabled = true;
@@ -1371,23 +1167,28 @@ SAFETY:
         if (panelTasks.length > 0) {
           const allDone = Array.from(panelTasks).every(t => t.classList.contains('checked'));
           const stepItem = document.querySelectorAll('.step-item')[idx];
-          if (stepItem) {
-            stepItem.classList.toggle('completed', allDone);
-          }
+          if (stepItem) stepItem.classList.toggle('completed', allDone);
         }
       });
     }
 
     function copyCode(btn) {
-      const code = btn.closest('.code-block-container').querySelector('pre.code-content').innerText;
-      navigator.clipboard.writeText(code).then(() => {
+      const pre = btn.closest('.code-block-container').querySelector('pre.code-content');
+      const cleaned = pre.innerText
+        .split('\n')
+        .map(line => line.replace(/^(\$|PS>)\s+/, ''))
+        .join('\n');
+
+      navigator.clipboard.writeText(cleaned).then(() => {
         const originalText = btn.innerText;
         btn.innerText = 'Copied!';
         btn.style.backgroundColor = '#10b981';
+        btn.style.borderColor = '#10b981';
         btn.style.color = '#ffffff';
         setTimeout(() => {
           btn.innerText = originalText;
           btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
           btn.style.color = '';
         }, 2000);
       });
@@ -1397,14 +1198,8 @@ SAFETY:
       document.querySelectorAll('.quiz-option').forEach(option => {
         option.addEventListener('click', function() {
           const parent = this.closest('.quiz-options');
-          parent.querySelectorAll('.quiz-option').forEach(opt => {
-            opt.classList.remove('correct', 'incorrect');
-          });
-          if (this.getAttribute('data-correct') === 'true') {
-            this.classList.add('correct');
-          } else {
-            this.classList.add('incorrect');
-          }
+          parent.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('correct', 'incorrect'));
+          this.classList.add(this.getAttribute('data-correct') === 'true' ? 'correct' : 'incorrect');
         });
       });
     }
@@ -1415,7 +1210,7 @@ SAFETY:
       const ctx = canvas.getContext('2d');
       const name = document.getElementById('studentNameInput').value.trim() || 'Valued Participant';
 
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#0b0f19';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.strokeStyle = '#8b5cf6';
@@ -1432,7 +1227,7 @@ SAFETY:
       ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 80);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'extrabold 28px Outfit, sans-serif';
+      ctx.font = 'bold 28px Outfit, sans-serif';
       ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 125);
 
       ctx.fillStyle = '#94a3b8';
@@ -1463,15 +1258,14 @@ SAFETY:
 
     function downloadCertificate() {
       const canvas = document.getElementById('certCanvas');
-      const image = canvas.toDataURL('image/png');
       const link = document.createElement('a');
       link.download = 'Google_ADK_Lab1_Certificate.png';
-      link.href = image;
+      link.href = canvas.toDataURL('image/png');
       link.click();
     }
 
     function shareCertificate() {
-      const shareText = `I just completed Lab 1: Build Your First CME Product Support Agent with Google ADK! 🚀`;
+      const shareText = `I just completed Lab 1: CME Product Support Agent with Google ADK! 🚀`;
       if (navigator.share) {
         navigator.share({ title: 'Lab 1 Certificate', text: shareText, url: window.location.href });
       } else {
