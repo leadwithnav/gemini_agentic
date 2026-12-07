@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 2: Sequential, Parallel &amp; Modern ADK Workflow</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131b2e;
+      --bg-card: #19243b;
+      --bg-card-hover: #22304e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #a78bfa;
+      --accent-blue: #3b82f6;
+      --accent-blue-light: #60a5fa;
+      --accent-green: #10b981;
+      --accent-green-light: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --border-color: #263554;
+      --code-bg: #070a12;
+      --sidebar-width: 305px;
+      --header-height: 68px;
+      --footer-height: 64px;
+      --transition-smooth: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.28);
+      --shadow-glow: 0 0 24px rgba(6, 182, 212, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-purple: #7c3aed;
+      --accent-purple-light: #8b5cf6;
+      --accent-blue: #2563eb;
+      --accent-blue-light: #3b82f6;
+      --accent-green: #059669;
+      --accent-green-light: #10b981;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --accent-cyan: #0891b2;
+      --border-color: #e2e8f0;
+      --code-bg: #0f172a;
+      --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.08);
+      --shadow-glow: 0 0 20px rgba(8, 145, 178, 0.15);
+    }
+
+    /* ==========================================================================
+       2. LAYOUT
+       ========================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .navbar {
+      height: var(--header-height);
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.8rem; }
+
+    .brand-logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800; font-size: 1.1rem;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 1.08rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle { font-size: 0.74rem; color: var(--text-secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 1.15rem; }
+
+    .progress-bar-container {
+      width: 170px; height: 8px;
+      background-color: var(--bg-primary);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-percent-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem; font-weight: 700;
+      color: var(--accent-cyan);
+      min-width: 40px;
+    }
+
+    .theme-toggle {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.42rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      display: flex; align-items: center; gap: 0.35rem;
+      transition: var(--transition-smooth);
+    }
+
+    .theme-toggle:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+    .main-wrapper {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      margin-top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      padding: 1.25rem 0.75rem;
+    }
+
+    .sidebar-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.74rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 0.75rem 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 0.7rem;
+    }
+
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+
+    .step-item {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.68rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      color: var(--text-secondary);
+      font-size: 0.87rem; font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .step-item:hover { background-color: var(--bg-card-hover); color: var(--text-primary); }
+
+    .step-item.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(139, 92, 246, 0.12));
+      color: var(--accent-cyan);
+      border-color: rgba(6, 182, 212, 0.35);
+      font-weight: 600;
+    }
+
+    .step-number {
+      width: 24px; height: 24px; border-radius: 50%;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-number { background-color: var(--accent-cyan); color: #fff; border-color: var(--accent-cyan); }
+    .step-item.completed .step-number { background-color: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+
+    .step-badge {
+      margin-left: auto;
+      font-size: 0.64rem; font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+    }
+    .badge-amber { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-green { background: rgba(16, 185, 129, 0.16); color: var(--accent-green-light); border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    /* Main Content */
+    .content-area {
+      overflow-y: auto;
+      padding: 2rem 2.75rem 5.5rem 2.75rem;
+      background-color: var(--bg-primary);
+    }
+
+    .content-panel { display: none; max-width: 920px; margin: 0 auto; animation: fadeIn 0.25s ease-in-out; }
+    .content-panel.active { display: block; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.92rem; font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      margin-bottom: 0.35rem;
+      line-height: 1.25;
+    }
+
+    p.subtitle { font-size: 0.98rem; color: var(--text-secondary); margin-bottom: 1.35rem; }
+
+    h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.22rem; font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 1.45rem 0 0.75rem 0;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.32rem;
+    }
+
+    p { margin-bottom: 0.85rem; color: var(--text-secondary); font-size: 0.94rem; }
+    ul, ol { margin-bottom: 1rem; padding-left: 1.4rem; color: var(--text-secondary); font-size: 0.93rem; }
+    li { margin-bottom: 0.34rem; }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.36rem;
+      border-radius: 4px;
+      color: var(--accent-cyan);
+    }
+
+    /* Action Box */
+    .action-box {
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin: 1.1rem 0 1.25rem 0;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(11, 15, 25, 0.45));
+    }
+
+    .action-box-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.95rem;
+      color: var(--accent-blue-light);
+      margin-bottom: 0.4rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .action-box ol { margin-bottom: 0; color: var(--text-primary); }
+    .action-box li { margin-bottom: 0.3rem; }
+    .action-box li:last-child { margin-bottom: 0; }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 0.9rem 1.15rem;
+      margin: 1rem 0;
+      border: 1px solid transparent;
+      background-color: var(--bg-secondary);
+    }
+
+    .callout-purple { border-color: rgba(139, 92, 246, 0.4); background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-cyan   { border-color: rgba(6, 182, 212, 0.4); background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-amber  { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(11, 15, 25, 0.4)); }
+    .callout-green  { border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(11, 15, 25, 0.4)); }
+
+    .callout-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.94rem;
+      margin-bottom: 0.28rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .callout-purple .callout-title { color: var(--accent-purple-light); }
+    .callout-cyan .callout-title   { color: var(--accent-cyan); }
+    .callout-amber .callout-title  { color: var(--accent-amber); }
+    .callout-green .callout-title  { color: var(--accent-green-light); }
+    .callout-content { font-size: 0.9rem; color: var(--text-secondary); }
+
+    /* Two-column compare grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1rem;
+      margin: 0.95rem 0;
+    }
+
+    /* Flow Diagram */
+    .diagram-box {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin: 0.95rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.81rem;
+      color: var(--accent-cyan);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .info-table {
+      width: 100%; border-collapse: collapse;
+      margin: 0.95rem 0 1.25rem 0;
+      background-color: var(--bg-card);
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .info-table th, .info-table td {
+      padding: 0.65rem 0.9rem;
+      text-align: left; font-size: 0.86rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .info-table th {
+      background-color: var(--code-bg);
+      color: var(--accent-cyan);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; text-transform: uppercase;
+      font-size: 0.72rem; letter-spacing: 0.06em;
+    }
+
+    .info-table tr:last-child td { border-bottom: none; }
+
+    /* OS Tabs */
+    .os-tab-bar {
+      display: flex; gap: 0.5rem;
+      margin-top: 0.85rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.42rem;
+    }
+
+    .os-tab-btn {
+      background: none; border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.36rem 0.82rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit; font-size: 0.83rem; font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .os-tab-btn:hover { color: var(--text-primary); background-color: var(--bg-card-hover); }
+    .os-tab-btn.active { background-color: var(--accent-cyan); color: #ffffff; border-color: var(--accent-cyan); }
+
+    .os-content { display: none; }
+    .os-content.active { display: block; }
+
+    /* Code Blocks */
+    .code-block-container {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0.85rem 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--bg-card);
+      padding: 0.42rem 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .code-lang-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem; color: var(--accent-cyan); font-weight: 600;
+    }
+
+    .copy-btn {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.2rem 0.58rem;
+      font-size: 0.72rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .copy-btn:hover { background-color: var(--accent-cyan); border-color: var(--accent-cyan); color: #fff; }
+
+    pre.code-content {
+      padding: 0.9rem 1.1rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 0.83rem; line-height: 1.54;
+      color: #d4d4d4;
+      background-color: var(--code-bg);
+    }
+
+    .token-keyword  { color: #569cd6; font-weight: 600; }
+    .token-string   { color: #ce9178; }
+    .token-variable { color: #9cdcfe; }
+    .token-comment  { color: #6a9955; font-style: italic; }
+    .token-prompt   { color: #808080; user-select: none; }
+    .token-todo     { color: #f59e0b; font-weight: 700; }
+
+    /* Checklist */
+    .task-checklist { list-style: none; padding: 0; margin: 1.25rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .task-checkbox-container {
+      display: flex; align-items: flex-start; gap: 0.8rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.82rem 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container:hover { border-color: var(--accent-cyan); background-color: var(--bg-card-hover); }
+
+    .custom-checkbox {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 2px; flex-shrink: 0;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container.checked .custom-checkbox { background-color: var(--accent-green); border-color: var(--accent-green); }
+
+    .check-mark {
+      width: 14px; height: 14px;
+      fill: none; stroke: #fff; stroke-width: 3;
+      stroke-linecap: round; stroke-linejoin: round;
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+
+    .task-checkbox-container.checked .check-mark { opacity: 1; }
+    .task-content { display: flex; flex-direction: column; }
+    .task-label { font-weight: 600; color: var(--text-primary); font-size: 0.92rem; }
+    .task-desc { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.1rem; }
+
+    /* Quiz */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-question {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.98rem;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    .quiz-option {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.62rem 0.92rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .quiz-option:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
+    .quiz-option.correct { background-color: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green-light); font-weight: 600; }
+    .quiz-option.incorrect { background-color: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
+
+    /* Certificate */
+    .cert-canvas-container {
+      display: flex; flex-direction: column; align-items: center; gap: 1.2rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.7rem;
+      margin-top: 1.15rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .cert-input {
+      width: 100%; max-width: 400px;
+      padding: 0.68rem 1.1rem;
+      background-color: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit; font-size: 0.96rem; font-weight: 600; text-align: center;
+    }
+
+    .cert-input:focus { outline: none; border-color: var(--accent-cyan); box-shadow: var(--shadow-glow); }
+    .cert-actions { display: flex; gap: 0.85rem; }
+
+    .btn-cert {
+      padding: 0.58rem 1.2rem;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.89rem;
+      cursor: pointer; border: none;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-download { background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple)); color: #fff; box-shadow: var(--shadow-glow); }
+    .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-share { background-color: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-share:hover { border-color: var(--accent-cyan); }
+
+    #certCanvas { max-width: 100%; height: auto; border-radius: 12px; border: 2px solid var(--border-color); }
+
+    /* Footer */
+    .nav-bar {
+      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0;
+      height: var(--footer-height);
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; z-index: 90;
+    }
+
+    .btn-nav {
+      padding: 0.5rem 1.15rem;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.87rem;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-nav:hover:not(:disabled) { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .btn-next { background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple)); color: #fff; border: none; }
+    .btn-next:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+    .btn-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+    .footer-copyright { font-size: 0.76rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-logo">L2</div>
+      <div>
+        <div class="brand-title">Lab 2: Sequential, Parallel &amp; ADK Workflow</div>
+        <div class="brand-subtitle">CME Support Desk • Legacy Agents vs. Modern ADK V2 Workflow</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <span class="progress-percent-badge" id="progressPercent">0%</span>
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="themeIcon">🌙</span> Theme
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-heading">Lab 2 Steps</div>
+      <ul class="step-list" id="stepsList">
+        <li class="step-item active" onclick="goToStep(0)">
+          <span class="step-number">0</span>
+          <span class="step-title">Overview &amp; Use Case</span>
+        </li>
+        <li class="step-item" onclick="goToStep(1)">
+          <span class="step-number">1</span>
+          <span class="step-title">Part 1: SequentialAgent</span>
+        </li>
+        <li class="step-item" onclick="goToStep(2)">
+          <span class="step-number">2</span>
+          <span class="step-title">Part 2: ParallelAgent</span>
+        </li>
+        <li class="step-item" onclick="goToStep(3)">
+          <span class="step-number">3</span>
+          <span class="step-title">Modern ADK Workflow</span>
+          <span class="step-badge badge-green">V2</span>
+        </li>
+        <li class="step-item" onclick="goToStep(4)">
+          <span class="step-number">4</span>
+          <span class="step-title">Student Challenge</span>
+          <span class="step-badge badge-amber">Build</span>
+        </li>
+        <li class="step-item" onclick="goToStep(5)">
+          <span class="step-number">5</span>
+          <span class="step-title">Knowledge Check</span>
+        </li>
+        <li class="step-item" onclick="goToStep(6)">
+          <span class="step-number">6</span>
+          <span class="step-title">Lab Certificate</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+
+      <!-- STEP 0: OVERVIEW & USE CASE -->
+      <section class="content-panel active" id="panel-0">
+        <h1>Lab 2: Sequential, Parallel &amp; Modern ADK <code>Workflow</code></h1>
+        <p class="subtitle">Learn sequential and parallel orchestration—and how ADK V2's <code>Workflow</code> replaces deprecated <code>SequentialAgent</code> &amp; <code>ParallelAgent</code>.</p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">⚠️ Why Learn Both?</div>
+          <div class="callout-content">
+            <code>SequentialAgent</code> and <code>ParallelAgent</code> are <strong>deprecated in ADK V2</strong> in favor of graph-based <code>Workflow</code>. You will run the legacy classes first (Parts 1–2), then see how a single <code>Workflow</code> handles <strong>both sequential and parallel</strong> flows cleanly (Step 3).
+          </div>
+        </div>
+
+        <div class="action-box">
+          <div class="action-box-title">🎯 What You Will Do (Run from <code>lab2_workflow_agents/</code>)</div>
+          <ol>
+            <li><strong>Part 1:</strong> Run <code>part1_sequential_agent</code> (3-step pipeline) and view its linear graph in <code>adk web</code>.</li>
+            <li><strong>Part 2:</strong> Run <code>part2_parallel_agent</code> (3 concurrent checks → synthesizer) and inspect parallel spans in <code>adk web</code>.</li>
+            <li><strong>Step 3 (ADK V2):</strong> Run <code>part3_workflow_sequential</code> and <code>part4_workflow_parallel</code> using <code>Workflow</code> + <code>JoinNode</code>.</li>
+            <li><strong>Step 4 (Challenge):</strong> Complete 2 TODOs in <code>student_challenge/agent.py</code> using <code>Workflow</code>.</li>
+          </ol>
+        </div>
+
+        <h2>Quick Comparison: Legacy vs. Modern ADK V2</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Pattern</th>
+              <th>Legacy (Deprecated)</th>
+              <th>Modern ADK V2 (Recommended)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sequential</strong> (A → B → C)</td>
+              <td><code>SequentialAgent(sub_agents=[a, b, c])</code></td>
+              <td><code>Workflow(edges=[("START", a, b, c)])</code></td>
+            </tr>
+            <tr>
+              <td><strong>Parallel Fan-Out → Gather</strong></td>
+              <td><code>SequentialAgent([ParallelAgent([a, b]), c])</code></td>
+              <td><code>Workflow(edges=[("START", (a, b), JoinNode(), c)])</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>CME Support Desk Dataset (Same as Lab 3)</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Product</th>
+              <th>Status</th>
+              <th>Incident Ticket</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>ES</code></td><td>E-mini S&amp;P 500 Futures</td><td><code>TRADING</code></td><td><code>INC-101</code> (Feed Latency — OPEN)</td></tr>
+            <tr><td><code>CL</code></td><td>Crude Oil Futures</td><td><code>HALTED</code></td><td><code>INC-102</code> (Circuit Breaker Halt — INVESTIGATING)</td></tr>
+            <tr><td><code>GC</code></td><td>Gold Futures</td><td><code>TRADING</code></td><td><code>INC-103</code> (Margin Buffer — RESOLVED)</td></tr>
+            <tr><td><code>NQ</code></td><td>E-mini Nasdaq-100 Futures</td><td><code>TRADING</code></td><td><em>None</em></td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-cyan">
+          <div class="callout-title">🌐 Tip: Start <code>adk web</code> Once</div>
+          <div class="callout-content">
+            Run <code>adk web</code> from <code>lab2_workflow_agents/</code> and open <strong>http://127.0.0.1:8000</strong>. Switch between all 5 agents from the top-left dropdown and click any event in <strong>Events</strong> to view the live <strong>Graph</strong>, <strong>Trace</strong>, and <strong>State</strong> tabs.
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t0_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Review Lab 2 overview &amp; CME dataset</span>
+              <span class="task-desc">Open <code>lab2_workflow_agents/</code> (assumes Lab 0 setup is already complete).</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 1: SEQUENTIAL AGENT -->
+      <section class="content-panel" id="panel-1">
+        <h1>Part 1: <code>SequentialAgent</code> (Legacy Pattern)</h1>
+        <p class="subtitle">Run 3 agents in strict order, passing state forward with <code>output_key</code>.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>part1_sequential_agent/agent.py</code> — see how each agent writes an <code>output_key</code> (<code>product_info</code>, <code>incident_info</code>) for the next step.</li>
+            <li>Run via <code>adk run</code> or <code>adk web</code> (select <code>part1_sequential_agent</code>).</li>
+            <li>In <code>adk web</code>, click <strong>Events → Graph</strong> and <strong>State</strong> to see the linear execution.</li>
+          </ol>
+        </div>
+
+        <div class="diagram-box">User ──► product_lookup_agent (product_info) ──► incident_lookup_agent (incident_info) ──► briefing_writer_agent</div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">part1_sequential_agent/agent.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> google.adk.agents <span class="token-keyword">import</span> Agent, SequentialAgent
+
+<span class="token-variable">root_agent</span> = SequentialAgent(
+    name=<span class="token-string">"cme_sequential_support_pipeline"</span>,
+    sub_agents=[product_lookup_agent, incident_lookup_agent, briefing_writer_agent],
+)</code></pre>
+        </div>
+
+        <h2>Run &amp; Visualize</h2>
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Git Bash</button>
+        </div>
+
+        <div class="os-content active" data-os="mac">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">macOS Terminal</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab2_workflow_agents
+<span class="token-prompt">$</span> adk run part1_sequential_agent "Give me a support briefing for CL"
+<span class="token-prompt">$</span> adk web</code></pre>
+          </div>
+        </div>
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Windows PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code><span class="token-prompt">PS></span> cd lab2_workflow_agents
+<span class="token-prompt">PS></span> adk run part1_sequential_agent "Give me a support briefing for CL"
+<span class="token-prompt">PS></span> adk web</code></pre>
+          </div>
+        </div>
+        <div class="os-content" data-os="bash">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Linux / Git Bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab2_workflow_agents
+<span class="token-prompt">$</span> adk run part1_sequential_agent "Give me a support briefing for CL"
+<span class="token-prompt">$</span> adk web</code></pre>
+          </div>
+        </div>
+
+        <div class="callout callout-cyan">
+          <div class="callout-title">🌐 Runtime Graph Check (<code>adk web</code>)</div>
+          <div class="callout-content">
+            Open <strong>http://127.0.0.1:8000</strong> → select <code>part1_sequential_agent</code> → send <code>Give me a support briefing for CL</code> → click events in <strong>Events → Graph</strong> to watch nodes light up one-by-one.
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t1_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Run <code>part1_sequential_agent</code> &amp; inspect the linear graph</span>
+              <span class="task-desc">Confirm <code>CL</code> returns NYMEX Crude Oil (HALTED) + <code>INC-102</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 2: PARALLEL AGENT -->
+      <section class="content-panel" id="panel-2">
+        <h1>Part 2: <code>ParallelAgent</code> (Legacy Pattern)</h1>
+        <p class="subtitle">Run 3 independent checks concurrently (Fan-Out), then merge results in a synthesizer (Gather).</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>part2_parallel_agent/agent.py</code> — each branch writes a <strong>unique</strong> <code>output_key</code> (<code>product_details</code>, <code>market_status</code>, <code>incident_report</code>).</li>
+            <li>Run <code>part2_parallel_agent</code> on <code>NQ</code> (HEALTHY) and <code>CL</code> (ATTENTION REQUIRED).</li>
+            <li>In <code>adk web</code>, inspect <strong>Events → Graph</strong> (3 branches merging) and <strong>Trace</strong> (overlapping concurrent bars).</li>
+          </ol>
+        </div>
+
+        <div class="diagram-box">                    ┌──► product_spec_agent   (product_details) ──┐
+User ──► Parallel ──┼──► market_status_agent  (market_status)   ──┼──► health_report_synthesizer
+                    └──► incident_check_agent (incident_report) ──┘</div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">part2_parallel_agent/agent.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> google.adk.agents <span class="token-keyword">import</span> Agent, ParallelAgent, SequentialAgent
+
+<span class="token-variable">parallel_health_checks</span> = ParallelAgent(
+    name=<span class="token-string">"parallel_health_checks"</span>,
+    sub_agents=[product_spec_agent, market_status_agent, incident_check_agent],
+)
+
+<span class="token-variable">root_agent</span> = SequentialAgent(
+    name=<span class="token-string">"cme_parallel_health_check_pipeline"</span>,
+    sub_agents=[parallel_health_checks, health_report_synthesizer],
+)</code></pre>
+        </div>
+
+        <h2>Run &amp; Visualize</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Run from lab2_workflow_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-prompt">$</span> adk run part2_parallel_agent "Run a 360 health check on NQ"
+<span class="token-prompt">$</span> adk run part2_parallel_agent "Run a 360 health check on CL"
+<span class="token-prompt">$</span> adk web   <span class="token-comment"># Select 'part2_parallel_agent' -> check Graph &amp; Trace tabs</span></code></pre>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Run <code>part2_parallel_agent</code> &amp; view parallel Trace/Graph</span>
+              <span class="task-desc">Verify all 3 branches run concurrently before <code>health_report_synthesizer</code> executes.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 3: MODERN ADK V2 WORKFLOW -->
+      <section class="content-panel" id="panel-3">
+        <h1>Step 3: Modern ADK V2 <code>Workflow</code> (Sequential &amp; Parallel)</h1>
+        <p class="subtitle">Replace both deprecated classes with one clean, graph-native <code>Workflow(edges=[...])</code>.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>part3_workflow_sequential/agent.py</code> — see how a flat tuple in <code>edges</code> runs agents sequentially.</li>
+            <li>Open <code>part4_workflow_parallel/agent.py</code> — see how a <strong>nested tuple</strong> fans out in parallel and <code>JoinNode</code> waits for all 3 branches before synthesizing.</li>
+            <li>Run both in <code>adk run</code> and inspect their live graphs in <code>adk web</code>.</li>
+          </ol>
+        </div>
+
+        <div class="compare-grid">
+          <div>
+            <div class="callout callout-green" style="margin-bottom: 0.5rem;">
+              <div class="callout-title">➡️ Sequential via <code>Workflow</code></div>
+              <div class="callout-content">Flat edge tuple: <code>("START", A, B, C)</code></div>
+            </div>
+            <div class="code-block-container">
+              <div class="code-header">
+                <span class="code-lang-badge">part3_workflow_sequential/agent.py</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre class="code-content"><code><span class="token-keyword">from</span> google.adk <span class="token-keyword">import</span> Agent, Workflow
+
+<span class="token-variable">root_agent</span> = Workflow(
+    name=<span class="token-string">"cme_workflow_sequential"</span>,
+    edges=[
+        (
+            <span class="token-string">"START"</span>,
+            product_lookup_agent,
+            incident_lookup_agent,
+            briefing_writer_agent,
+        ),
+    ],
+)</code></pre>
+            </div>
+          </div>
+
+          <div>
+            <div class="callout callout-cyan" style="margin-bottom: 0.5rem;">
+              <div class="callout-title">⚡ Parallel + Gather via <code>Workflow</code></div>
+              <div class="callout-content">Nested tuple fans out; <code>JoinNode</code> synchronizes!</div>
+            </div>
+            <div class="code-block-container">
+              <div class="code-header">
+                <span class="code-lang-badge">part4_workflow_parallel/agent.py</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <pre class="code-content"><code><span class="token-keyword">from</span> google.adk <span class="token-keyword">import</span> Agent, Workflow
+<span class="token-keyword">from</span> google.adk.workflow <span class="token-keyword">import</span> JoinNode
+
+<span class="token-variable">health_check_join</span> = JoinNode(name=<span class="token-string">"health_check_join"</span>)
+
+<span class="token-variable">root_agent</span> = Workflow(
+    name=<span class="token-string">"cme_workflow_parallel"</span>,
+    edges=[
+        (
+            <span class="token-string">"START"</span>,
+            (product_spec_agent, market_status_agent, incident_check_agent),
+            health_check_join,
+            health_report_synthesizer,
+        ),
+    ],
+)</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-purple">
+          <div class="callout-title">💡 Why <code>JoinNode</code> Matters</div>
+          <div class="callout-content">
+            In a graph <code>Workflow</code>, <code>JoinNode</code> acts as a synchronization barrier—it waits until <strong>every</strong> parallel branch finishes before triggering <code>health_report_synthesizer</code> once.
+          </div>
+        </div>
+
+        <h2>Run &amp; Visualize Both Workflows</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Run from lab2_workflow_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-comment"># 1. Modern Sequential Workflow</span>
+<span class="token-prompt">$</span> adk run part3_workflow_sequential "Give me a support briefing for ES"
+
+<span class="token-comment"># 2. Modern Parallel + JoinNode Workflow</span>
+<span class="token-prompt">$</span> adk run part4_workflow_parallel "Run a 360 health check on CL"
+
+<span class="token-comment"># 3. Visualize both graphs live in ADK Web UI (http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+        </div>
+
+        <div class="callout callout-cyan">
+          <div class="callout-title">🌐 Runtime Graph Check (<code>adk web</code>)</div>
+          <div class="callout-content">
+            Select <code>part4_workflow_parallel</code> → send <code>Run a 360 health check on CL</code> → click any event in <strong>Events → Graph</strong> to see the live diamond graph: <code>START</code> → 3 parallel nodes → <code>health_check_join</code> → <code>health_report_synthesizer</code>.
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Run <code>part3_workflow_sequential</code> &amp; <code>part4_workflow_parallel</code></span>
+              <span class="task-desc">Verify both run cleanly and inspect the <code>JoinNode</code> fan-in graph in <code>adk web</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: STUDENT CHALLENGE -->
+      <section class="content-panel" id="panel-4">
+        <h1>Step 4: Student Challenge — Build a Parallel <code>Workflow</code></h1>
+        <p class="subtitle">Complete 2 TODOs in <code>lab2_workflow_agents/student_challenge/agent.py</code> using ADK V2 <code>Workflow</code> + <code>JoinNode</code>.</p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">🏋️ Your Mission</div>
+          <div class="callout-content">
+            <code>student_challenge/tools.py</code> is already provided (<code>get_exchange_details</code> &amp; <code>list_products_by_exchange</code>). Wire a modern <strong>Parallel → JoinNode → Synthesizer</strong> workflow for CME Group exchanges (<code>CME</code>, <code>CBOT</code>, <code>NYMEX</code>, <code>COMEX</code>).
+          </div>
+        </div>
+
+        <div class="diagram-box">                    ┌──► exchange_info_agent     (exchange_info)     ──┐
+START ──────────────┼                                                  ├──► exchange_join ──► briefing_synthesizer
+                    └──► exchange_products_agent (exchange_products) ──┘</div>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 Exact Tasks in <code>student_challenge/agent.py</code></div>
+          <ol>
+            <li><strong>TODO 1A–1D:</strong> Add <code>tools=[get_exchange_details]</code> + <code>output_key="exchange_info"</code> to <code>exchange_info_agent</code>, and <code>tools=[list_products_by_exchange]</code> + <code>output_key="exchange_products"</code> to <code>exchange_products_agent</code>.</li>
+            <li><strong>TODO 2:</strong> Update <code>root_agent = Workflow(...)</code> edges to:<br><code>("START", (exchange_info_agent, exchange_products_agent), exchange_join, briefing_synthesizer)</code></li>
+            <li><strong>Test &amp; visualize</strong> your graph with <code>adk run</code> and <code>adk web</code>.</li>
+          </ol>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">student_challenge/agent.py (Starter TODOs)</span>
+          </div>
+          <pre class="code-content"><code><span class="token-variable">exchange_info_agent</span> = Agent(
+    name=<span class="token-string">"exchange_info_agent"</span>, model=MODEL_NAME, ...,
+    tools=[ <span class="token-todo"># TODO 1A: get_exchange_details</span> ],
+    <span class="token-todo"># TODO 1B: output_key="exchange_info"</span>
+)
+
+<span class="token-variable">exchange_products_agent</span> = Agent(
+    name=<span class="token-string">"exchange_products_agent"</span>, model=MODEL_NAME, ...,
+    tools=[ <span class="token-todo"># TODO 1C: list_products_by_exchange</span> ],
+    <span class="token-todo"># TODO 1D: output_key="exchange_products"</span>
+)
+
+<span class="token-variable">exchange_join</span> = JoinNode(name=<span class="token-string">"exchange_join"</span>)
+
+<span class="token-variable">root_agent</span> = Workflow(
+    name=<span class="token-string">"cme_exchange_briefing_workflow"</span>,
+    edges=[
+        <span class="token-todo"># TODO 2: ("START", (exchange_info_agent, exchange_products_agent), exchange_join, briefing_synthesizer)</span>
+    ],
+)</code></pre>
+        </div>
+
+        <h2>Test &amp; Visualize Your Challenge</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Run from lab2_workflow_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-prompt">$</span> adk run student_challenge "Give me a complete briefing on NYMEX"
+<span class="token-prompt">$</span> adk run student_challenge "Tell me about COMEX and what trades there"
+<span class="token-prompt">$</span> adk run student_challenge "Give me a briefing on FAKE_EX"
+<span class="token-prompt">$</span> adk web   <span class="token-comment"># Select 'student_challenge' -> verify parallel graph + exchange_join</span></code></pre>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t4_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Complete <code>student_challenge/agent.py</code> &amp; verify in <code>adk web</code></span>
+              <span class="task-desc">Confirm NYMEX, COMEX, and FAKE_EX work and both parallel branches join cleanly.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 5: KNOWLEDGE CHECK -->
+      <section class="content-panel" id="panel-5">
+        <h1>Step 5: Knowledge Check</h1>
+        <p class="subtitle">Verify your understanding of Sequential, Parallel, and ADK V2 <code>Workflow</code>.</p>
+
+        <div class="quiz-card">
+          <div class="quiz-question">1. How does an agent pass its output to downstream agents in both legacy agents and ADK V2 <code>Workflow</code>?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) By writing to a local CSV file</div>
+            <div class="quiz-option" data-correct="true">B) By saving to shared state via <code>output_key="my_key"</code> and reading <code>{my_key}</code> in downstream instructions</div>
+            <div class="quiz-option" data-correct="false">C) By restarting the server between steps</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">2. In ADK V2 <code>Workflow</code>, how do you express parallel fan-out followed by a synthesizer?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true">A) Place the parallel nodes in a nested tuple followed by a <code>JoinNode</code> and the synthesizer: <code>("START", (a, b), join, synth)</code></div>
+            <div class="quiz-option" data-correct="false">B) Put all agents in a flat sequential tuple <code>("START", a, b, synth)</code></div>
+            <div class="quiz-option" data-correct="false">C) Create two separate Python virtual environments</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">3. What is the role of <code>JoinNode</code> in a parallel ADK V2 <code>Workflow</code>?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) It deletes session state keys before synthesis</div>
+            <div class="quiz-option" data-correct="true">B) It waits for ALL incoming parallel branches to complete before triggering the downstream synthesizer once</div>
+            <div class="quiz-option" data-correct="false">C) It converts a parallel workflow into a single LLM prompt</div>
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t5_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Complete the Knowledge Check</span>
+              <span class="task-desc">Select the correct answers for all 3 questions.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 6: CERTIFICATE -->
+      <section class="content-panel" id="panel-6">
+        <h1>Step 6: Lab Completion Certificate</h1>
+        <p class="subtitle">Congratulations! You completed Lab 2: Sequential, Parallel &amp; Modern ADK V2 Workflow.</p>
+
+        <div class="cert-canvas-container">
+          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Name for Certificate" oninput="generateCertificate()">
+          <div class="cert-actions">
+            <button class="btn-cert btn-download" onclick="downloadCertificate()">📥 Download Certificate</button>
+            <button class="btn-cert btn-share" onclick="shareCertificate()">🔗 Share Certificate</button>
+          </div>
+          <canvas id="certCanvas" width="800" height="500"></canvas>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Footer -->
+    <footer class="nav-bar">
+      <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
+      <span class="footer-copyright">© 2026 Navdeep Kaur · Google Agentic AI Training Series. All rights reserved.</span>
+      <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
+    </footer>
+  </div>
+
+  <!-- SPA Controller -->
+  <script>
+    let currentStep = 0;
+    const totalSteps = 7;
+
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= totalSteps) return;
+
+      document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
+
+      const targetPanel = document.getElementById(`panel-${stepIndex}`);
+      if (targetPanel) targetPanel.classList.add('active');
+
+      const stepItems = document.querySelectorAll('.step-item');
+      if (stepItems[stepIndex]) stepItems[stepIndex].classList.add('active');
+
+      currentStep = stepIndex;
+      updateNavButtons();
+
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+
+      if (currentStep === 6) generateCertificate();
+    }
+
+    function changeStep(delta) { goToStep(currentStep + delta); }
+
+    function updateNavButtons() {
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      btnPrev.disabled = (currentStep === 0);
+
+      if (currentStep === totalSteps - 1) {
+        btnNext.innerText = 'Completed 🎉';
+        btnNext.disabled = true;
+      } else {
+        btnNext.innerText = 'Next Step →';
+        btnNext.disabled = false;
+      }
+    }
+
+    function switchOsTab(os) {
+      document.querySelectorAll('.os-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-os') === os);
+      });
+      document.querySelectorAll('.os-content').forEach(content => {
+        content.classList.toggle('active', content.getAttribute('data-os') === os);
+      });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeIcon').innerText = newTheme === 'dark' ? '🌙' : '☀️';
+      if (currentStep === 6) generateCertificate();
+    }
+
+    function toggleTask(element) {
+      element.classList.toggle('checked');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const totalTasks = document.querySelectorAll('.task-checkbox-container').length;
+      const checkedTasks = document.querySelectorAll('.task-checkbox-container.checked').length;
+      const percentage = totalTasks > 0 ? Math.round((checkedTasks / totalTasks) * 100) : 0;
+
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressPercent').innerText = `${percentage}%`;
+
+      document.querySelectorAll('.content-panel').forEach((panel, idx) => {
+        const panelTasks = panel.querySelectorAll('.task-checkbox-container');
+        if (panelTasks.length > 0) {
+          const allDone = Array.from(panelTasks).every(t => t.classList.contains('checked'));
+          const stepItem = document.querySelectorAll('.step-item')[idx];
+          if (stepItem) stepItem.classList.toggle('completed', allDone);
+        }
+      });
+    }
+
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block-container').querySelector('pre.code-content');
+      const cleaned = pre.innerText
+        .split('\n')
+        .map(line => line.replace(/^(\$|PS>)\s+/, ''))
+        .join('\n');
+
+      navigator.clipboard.writeText(cleaned).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ffffff';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    function setupQuizListeners() {
+      document.querySelectorAll('.quiz-option').forEach(option => {
+        option.addEventListener('click', function() {
+          const parent = this.closest('.quiz-options');
+          parent.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('correct', 'incorrect'));
+          this.classList.add(this.getAttribute('data-correct') === 'true' ? 'correct' : 'incorrect');
+        });
+      });
+    }
+
+    function generateCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const name = document.getElementById('studentNameInput').value.trim() || 'Valued Developer';
+
+      ctx.fillStyle = '#0b0f19';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 80);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 125);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('This certifies that', canvas.width / 2, 175);
+
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 32px Outfit, sans-serif';
+      ctx.fillText(name, canvas.width / 2, 230);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('has successfully completed Lab 2:', canvas.width / 2, 280);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 20px Outfit, sans-serif';
+      ctx.fillText('Sequential, Parallel & Modern ADK Workflow', canvas.width / 2, 320);
+
+      const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(`Issued on ${today} · Authorized Training Curriculum`, canvas.width / 2, 400);
+
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = 'bold 14px Outfit, sans-serif';
+      ctx.fillText('Instructor: Navdeep Kaur', canvas.width / 2, 440);
+    }
+
+    function downloadCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      link.download = 'Google_ADK_Lab2_Workflow_Certificate.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function shareCertificate() {
+      const shareText = `I just completed Lab 2: Sequential, Parallel & Modern ADK Workflow! 🚀`;
+      if (navigator.share) {
+        navigator.share({ title: 'Lab 2 Certificate', text: shareText, url: window.location.href });
+      } else {
+        navigator.clipboard.writeText(shareText);
+        alert('Share text copied to clipboard!');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupQuizListeners();
+      updateNavButtons();
+      updateProgress();
+    });
+  </script>
+</body>
+</html>
