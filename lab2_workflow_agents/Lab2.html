@@ -987,38 +987,12 @@ START ──────────────┼                             
                     └──► exchange_products_agent (exchange_products) ──┘</div>
 
         <div class="action-box">
-          <div class="action-box-title">📋 Exact Tasks in <code>student_challenge/agent.py</code></div>
+          <div class="action-box-title">📋 Challenge TODO Checklist</div>
           <ol>
-            <li><strong>TODO 1A–1D:</strong> Add <code>tools=[get_exchange_details]</code> + <code>output_key="exchange_info"</code> to <code>exchange_info_agent</code>, and <code>tools=[list_products_by_exchange]</code> + <code>output_key="exchange_products"</code> to <code>exchange_products_agent</code>.</li>
-            <li><strong>TODO 2:</strong> Update <code>root_agent = Workflow(...)</code> edges to:<br><code>("START", (exchange_info_agent, exchange_products_agent), exchange_join, briefing_synthesizer)</code></li>
-            <li><strong>Test &amp; visualize</strong> your graph with <code>adk run</code> and <code>adk web</code>.</li>
+            <li><strong>Configure Parallel Specialists (TODO 1A–1D):</strong> In <code>student_challenge/agent.py</code>, attach the appropriate exchange tool and state output key to both <code>exchange_info_agent</code> and <code>exchange_products_agent</code> so <code>briefing_synthesizer</code> can read their results.</li>
+            <li><strong>Wire the Parallel Workflow (TODO 2):</strong> Define the <code>edges</code> in <code>root_agent</code> so both specialists fan out concurrently from <code>START</code>, converge at <code>exchange_join</code>, and feed into <code>briefing_synthesizer</code>.</li>
+            <li><strong>Test &amp; Visualize:</strong> Run the test prompts below via <code>adk run</code> and verify the parallel fan-out + join graph in <code>adk web</code>.</li>
           </ol>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">student_challenge/agent.py (Starter TODOs)</span>
-          </div>
-          <pre class="code-content"><code><span class="token-variable">exchange_info_agent</span> = Agent(
-    name=<span class="token-string">"exchange_info_agent"</span>, model=MODEL_NAME, ...,
-    tools=[ <span class="token-todo"># TODO 1A: get_exchange_details</span> ],
-    <span class="token-todo"># TODO 1B: output_key="exchange_info"</span>
-)
-
-<span class="token-variable">exchange_products_agent</span> = Agent(
-    name=<span class="token-string">"exchange_products_agent"</span>, model=MODEL_NAME, ...,
-    tools=[ <span class="token-todo"># TODO 1C: list_products_by_exchange</span> ],
-    <span class="token-todo"># TODO 1D: output_key="exchange_products"</span>
-)
-
-<span class="token-variable">exchange_join</span> = JoinNode(name=<span class="token-string">"exchange_join"</span>)
-
-<span class="token-variable">root_agent</span> = Workflow(
-    name=<span class="token-string">"cme_exchange_briefing_workflow"</span>,
-    edges=[
-        <span class="token-todo"># TODO 2: ("START", (exchange_info_agent, exchange_products_agent), exchange_join, briefing_synthesizer)</span>
-    ],
-)</code></pre>
         </div>
 
         <h2>Test &amp; Visualize Your Challenge</h2>

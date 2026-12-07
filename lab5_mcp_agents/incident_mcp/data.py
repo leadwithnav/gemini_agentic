@@ -1,5 +1,5 @@
 """
-In-memory incident dataset for CME Dummy Incident Management API.
+In-memory incident dataset for the CME Incident Management MCP Server (Lab 5).
 """
 
 INCIDENTS = [

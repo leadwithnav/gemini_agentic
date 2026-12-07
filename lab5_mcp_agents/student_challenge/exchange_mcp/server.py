@@ -1,106 +1,63 @@
 """
-CME Exchange Information MCP Server.
+Lab 5 Student Challenge — CME Exchange Information MCP Server
 
-Exposes exchange metadata through MCP.
+Goal:
+Build your own FastMCP server over Streamable HTTP (http://127.0.0.1:8003/mcp)
+that exposes CME Group exchange metadata tools from data.py.
 
-The MCP Server translates MCP tool calls into
-HTTP calls to the Exchange REST API.
+Complete TODOs 1–4 below, then run:
+    python student_challenge/exchange_mcp/server.py
 """
 
-import httpx
+from mcp.server.fastmcp import FastMCP
 
-from mcp.server.mcpserver import MCPServer
-
-
-REST_API_BASE_URL = "http://127.0.0.1:8001"
-
-HTTP_TIMEOUT = 5.0
+try:
+    from .data import EXCHANGES
+except ImportError:
+    from data import EXCHANGES
 
 
-mcp = MCPServer(
-    "CME Exchange Information MCP Server"
-)
+# ============================================================
+# TODO 1: INITIALIZE THE FASTMCP SERVER
+# ============================================================
+# Create a FastMCP instance named "CME Exchange MCP Server" configured for:
+# - host="127.0.0.1"
+# - port=8003
+# - streamable_http_path="/mcp"
+
+mcp = None  # TODO 1: Replace None with FastMCP(...)
 
 
-@mcp.tool()
-def get_exchange_details(
-    exchange_code: str,
-) -> dict:
+# ============================================================
+# TODO 2: EXPOSE get_exchange_details AS AN MCP TOOL
+# ============================================================
+# Decorate with @mcp.tool() and add a clear docstring describing the tool
+# and its `exchange_code` argument (CME, CBOT, NYMEX, COMEX).
+# Look up the normalized uppercase code in EXCHANGES and return either:
+# - {"found": True, "exchange": EXCHANGES[code]}
+# - {"found": False, "error": f"Exchange '{code}' not found."}
 
-    """
-    Retrieve information about a CME Group exchange.
+def get_exchange_details(exchange_code: str) -> dict:
+    """TODO 2: Write docstring and implement exchange lookup."""
+    pass
 
-    Use this tool when the user asks about:
 
-    - exchange name
-    - exchange location
-    - exchange description
-    - general exchange information
+# ============================================================
+# TODO 3: EXPOSE list_all_exchanges AS AN MCP TOOL
+# ============================================================
+# Decorate with @mcp.tool() and add a clear docstring.
+# Return {"count": len(EXCHANGES), "exchanges": list(EXCHANGES.values())}.
 
-    Args:
-        exchange_code:
-            Exchange code such as CME, CBOT,
-            NYMEX or COMEX.
+def list_all_exchanges() -> dict:
+    """TODO 3: Write docstring and return all available exchanges."""
+    pass
 
-    Returns:
-        Exchange metadata returned by the
-        underlying REST API.
-    """
 
-    code = exchange_code.strip().upper()
-
-    print(
-        f"[MCP] get_exchange_details({code})",
-        flush=True,
-    )
-
-    url = (
-        f"{REST_API_BASE_URL}"
-        f"/exchanges/{code}"
-    )
-
-    try:
-
-        with httpx.Client(
-            timeout=HTTP_TIMEOUT
-        ) as client:
-
-            response = client.get(url)
-
-            if response.status_code == 200:
-                return response.json()
-
-            if response.status_code == 404:
-                return {
-                    "found": False,
-                    "error":
-                        f"Exchange '{code}' not found",
-                }
-
-            return {
-                "found": False,
-                "error":
-                    "Exchange service unavailable",
-            }
-
-    except (
-        httpx.RequestError,
-        httpx.TimeoutException,
-        Exception,
-    ):
-
-        return {
-            "found": False,
-            "error":
-                "Exchange service unavailable",
-        }
-
+# ============================================================
+# TODO 4: START THE MCP SERVER OVER STREAMABLE HTTP
+# ============================================================
 
 if __name__ == "__main__":
-
-    mcp.run(
-        transport="streamable-http",
-        host="127.0.0.1",
-        port=8002,
-        streamable_http_path="/mcp",
-    )
+    print("Starting CME Exchange MCP Server on http://127.0.0.1:8003/mcp", flush=True)
+    # TODO 4: Call mcp.run(...) with transport="streamable-http"
+    raise NotImplementedError("Complete TODOs 1–4 in exchange_mcp/server.py before running.")

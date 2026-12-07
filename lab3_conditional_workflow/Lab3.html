@@ -993,32 +993,14 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
                                                                └── GENERAL_EXCHANGE ──► general_exchange_agent (no tools)</div>
 
         <div class="action-box">
-          <div class="action-box-title">📋 Exact Tasks in <code>student_challenge/agent.py</code></div>
+          <div class="action-box-title">📋 Challenge TODO Checklist</div>
           <ol>
-            <li><strong>TODO 1 (State):</strong> Inside <code>save_original_request</code>, add <code>ctx.state["original_request"] = node_input</code>.</li>
-            <li><strong>TODO 2 (Router):</strong> Inside <code>route_request</code>, normalize <code>category = node_input.strip().upper()</code> and return <code>Event(route=[category])</code>.</li>
-            <li><strong>TODO 3 (Tools):</strong> Register <code>[get_exchange_details]</code> on <code>exchange_info_agent</code> and <code>[list_products_by_exchange]</code> on <code>product_list_agent</code>.</li>
-            <li><strong>TODO 4 (Workflow Edges):</strong> Connect <code>("START", save_original_request, request_classifier, route_request)</code> and map <code>route_request</code> to all 3 specialists.</li>
+            <li><strong>Preserve User Prompt in State (TODO 1):</strong> Update <code>save_original_request</code> in <code>student_challenge/agent.py</code> so downstream specialists can access the original user request after classification.</li>
+            <li><strong>Emit Conditional Route (TODO 2):</strong> Update <code>route_request</code> to normalize the classifier output and return a routing event for the matching branch.</li>
+            <li><strong>Attach Specialist Tools (TODO 3):</strong> Equip <code>exchange_info_agent</code> and <code>product_list_agent</code> with their corresponding tools from <code>student_challenge/tools.py</code>.</li>
+            <li><strong>Wire the Conditional Workflow (TODO 4):</strong> Connect the start pipeline through classification and routing to all 3 specialist branches in <code>root_agent</code>.</li>
+            <li><strong>Verify &amp; Visualize:</strong> Test all 3 routes with <code>adk run</code> and verify only the matching specialist executes in <code>adk web</code>.</li>
           </ol>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header"><span class="code-lang-badge">student_challenge/agent.py (4 TODOs Summary)</span></div>
-          <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">save_original_request</span>(ctx: Context, node_input: <span class="token-type">str</span>) -> <span class="token-type">str</span>:
-    <span class="token-todo"># TODO 1: ctx.state["original_request"] = node_input</span>
-    <span class="token-control">return</span> node_input
-
-<span class="token-keyword">def</span> <span class="token-function">route_request</span>(node_input: <span class="token-type">str</span>) -> Event:
-    <span class="token-todo"># TODO 2: return Event(route=[node_input.strip().upper()])</span>
-
-<span class="token-comment"># TODO 3: Add tools=[get_exchange_details] and tools=[list_products_by_exchange]</span>
-
-<span class="token-variable">root_agent</span> = Workflow(
-    name=<span class="token-string">"cme_exchange_conditional_routing"</span>,
-    edges=[
-        <span class="token-todo"># TODO 4: Wire START -> save_original_request -> request_classifier -> route_request -> {3 routes}</span>
-    ],
-)</code></pre>
         </div>
 
         <h2>Test &amp; Visualize Your Challenge</h2>

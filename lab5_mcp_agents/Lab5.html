@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lab 5: Model Context Protocol (MCP) & REST API Integration | CME Support Desk</title>
+  <title>Lab 5: Building MCP Servers &amp; Hybrid ADK Agents</title>
+
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
     :root {
       --bg-primary: #0b0f19;
       --bg-secondary: #131b2e;
@@ -16,16 +22,23 @@
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-purple: #a855f7;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #a78bfa;
       --accent-blue: #3b82f6;
+      --accent-blue-light: #60a5fa;
       --accent-green: #10b981;
+      --accent-green-light: #34d399;
       --accent-amber: #f59e0b;
       --accent-red: #ef4444;
       --accent-cyan: #06b6d4;
       --border-color: #263554;
       --code-bg: #070a12;
-      --sidebar-width: 330px;
-      --header-height: 70px;
+      --sidebar-width: 305px;
+      --header-height: 68px;
+      --footer-height: 64px;
+      --transition-smooth: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.28);
+      --shadow-glow: 0 0 24px rgba(139, 92, 246, 0.28);
     }
 
     [data-theme="light"] {
@@ -36,142 +49,508 @@
       --text-primary: #0f172a;
       --text-secondary: #475569;
       --text-muted: #94a3b8;
-      --accent-purple: #9333ea;
+      --accent-purple: #7c3aed;
+      --accent-purple-light: #8b5cf6;
       --accent-blue: #2563eb;
+      --accent-blue-light: #3b82f6;
       --accent-green: #059669;
+      --accent-green-light: #10b981;
       --accent-amber: #d97706;
       --accent-red: #dc2626;
       --accent-cyan: #0891b2;
       --border-color: #e2e8f0;
       --code-bg: #0f172a;
+      --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.08);
+      --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.16);
     }
 
+    /* ==========================================================================
+       2. LAYOUT
+       ========================================================================== */
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-primary);
       color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
       height: 100vh;
-      display: flex; flex-direction: column; overflow: hidden;
     }
 
     .navbar {
-      height: var(--header-height); background-color: var(--bg-secondary);
-      border-bottom: 1px solid var(--border-color); display: flex; align-items: center;
-      justify-content: space-between; padding: 0 24px; z-index: 100;
+      height: var(--header-height);
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand { display: flex; align-items: center; gap: 0.8rem; }
+
     .brand-logo {
-      width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 16px; color: white;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800; font-size: 1.1rem;
+      box-shadow: var(--shadow-glow);
     }
-    .brand-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 18px; color: var(--text-primary); }
-    .brand-subtitle { font-size: 12px; color: var(--text-secondary); }
 
-    .nav-actions { display: flex; align-items: center; gap: 20px; }
-    .progress-bar-container { width: 160px; height: 8px; background-color: var(--border-color); border-radius: 4px; overflow: hidden; }
-    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan)); transition: width 0.3s ease; }
-    .progress-percent { font-size: 13px; font-weight: 600; color: var(--accent-green); }
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 1.08rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle { font-size: 0.74rem; color: var(--text-secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 1.15rem; }
+
+    .progress-bar-container {
+      width: 170px; height: 8px;
+      background-color: var(--bg-primary);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-purple), var(--accent-green));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-percent-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem; font-weight: 700;
+      color: var(--accent-purple-light);
+      min-width: 40px;
+    }
+
     .theme-toggle {
-      background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
-      display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.42rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      display: flex; align-items: center; gap: 0.35rem;
+      transition: var(--transition-smooth);
     }
-    .theme-toggle:hover { background: var(--bg-card-hover); }
 
-    .main-wrapper { display: flex; flex: 1; height: calc(100vh - var(--header-height)); overflow: hidden; }
+    .theme-toggle:hover { border-color: var(--accent-purple); color: var(--accent-purple-light); }
 
-    .sidebar { width: var(--sidebar-width); background-color: var(--bg-secondary); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; }
-    .sidebar-heading { padding: 20px 20px 10px 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
-    .step-list { list-style: none; padding: 0 12px 20px 12px; }
-    .step-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; transition: all 0.2s; border: 1px solid transparent; }
-    .step-item:hover { background-color: var(--bg-card-hover); }
-    .step-item.active { background-color: var(--bg-card); border-color: var(--accent-green); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15); }
-    .step-number { width: 28px; height: 28px; border-radius: 50%; background-color: var(--border-color); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
-    .step-item.active .step-number { background-color: var(--accent-green); color: white; }
-    .step-item.completed .step-number { background-color: var(--accent-cyan); color: white; }
-    .step-info { display: flex; flex-direction: column; }
-    .step-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-    .step-duration { font-size: 11px; color: var(--text-muted); }
+    .main-wrapper {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      margin-top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
 
-    .content-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 30px 40px 100px 40px; }
-    .content-panel { display: none; max-width: 960px; margin: 0 auto; width: 100%; }
-    .content-panel.active { display: block; animation: fadeIn 0.3s ease; }
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      padding: 1.25rem 0.75rem;
+    }
+
+    .sidebar-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.74rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 0.75rem 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 0.7rem;
+    }
+
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+
+    .step-item {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.68rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      color: var(--text-secondary);
+      font-size: 0.87rem; font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .step-item:hover { background-color: var(--bg-card-hover); color: var(--text-primary); }
+
+    .step-item.active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(6, 182, 212, 0.12));
+      color: var(--accent-purple-light);
+      border-color: rgba(139, 92, 246, 0.38);
+      font-weight: 600;
+    }
+
+    .step-number {
+      width: 24px; height: 24px; border-radius: 50%;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-number { background-color: var(--accent-purple); color: #fff; border-color: var(--accent-purple); }
+    .step-item.completed .step-number { background-color: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+
+    .step-badge {
+      margin-left: auto;
+      font-size: 0.64rem; font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* Main Content */
+    .content-area {
+      overflow-y: auto;
+      padding: 2rem 2.75rem 5.5rem 2.75rem;
+      background-color: var(--bg-primary);
+    }
+
+    .content-panel { display: none; max-width: 920px; margin: 0 auto; animation: fadeIn 0.25s ease-in-out; }
+    .content-panel.active { display: block; }
 
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    h1 { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
-    h2 { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 600; color: var(--accent-cyan); margin: 24px 0 12px 0; }
-    .subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.5; }
-
-    .callout { border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid transparent; }
-    .callout-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    .callout-content { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-    
-    .callout-purple { background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); }
-    .callout-purple .callout-title { color: var(--accent-purple); }
-    .callout-cyan { background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.25); }
-    .callout-cyan .callout-title { color: var(--accent-cyan); }
-    .callout-amber { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25); }
-    .callout-amber .callout-title { color: var(--accent-amber); }
-    .callout-green { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.25); }
-    .callout-green .callout-title { color: var(--accent-green); }
-
-    .os-tab-bar { display: flex; gap: 8px; margin-bottom: 12px; }
-    .os-tab-btn { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
-    .os-tab-btn.active { background: var(--accent-green); color: white; border-color: var(--accent-green); }
-
-    .os-content { display: none; }
-    .os-content.active { display: block; }
-
-    .code-block-container { background: var(--code-bg); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
-    .code-header { background: var(--bg-card); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); }
-    .code-lang-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); letter-spacing: 0.5px; }
-    .copy-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
-    .copy-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    pre.code-content { padding: 16px; font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; color: #e2e8f0; overflow-x: auto; white-space: pre-wrap; }
-
-    .api-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; background: var(--bg-card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
-    .api-table th, .api-table td { padding: 12px 16px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--border-color); }
-    .api-table th { background: var(--code-bg); color: var(--accent-cyan); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
-    .api-table td code { font-family: 'Fira Code', monospace; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; color: var(--accent-purple); font-size: 12px; }
-
-    .task-checklist { list-style: none; margin-bottom: 24px; }
-    .task-checkbox-container { display: flex; align-items: flex-start; gap: 14px; background: var(--bg-card); border: 1px solid var(--border-color); padding: 14px 18px; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
-    .task-checkbox-container:hover { background: var(--bg-card-hover); }
-    .task-checkbox-container.checked { border-color: var(--accent-green); background: rgba(16, 185, 129, 0.05); }
-    .custom-checkbox { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; transition: all 0.2s; }
-    .task-checkbox-container.checked .custom-checkbox { background: var(--accent-green); border-color: var(--accent-green); }
-    .check-mark { width: 14px; height: 14px; fill: white; display: none; }
-    .task-checkbox-container.checked .check-mark { display: block; }
-    .task-content { display: flex; flex-direction: column; gap: 2px; }
-    .task-label { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
-    .task-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
-
-    .quiz-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-    .quiz-question { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; }
-    .quiz-options { display: flex; flex-direction: column; gap: 10px; }
-    .quiz-option { padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
-    .quiz-option:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    .quiz-option.correct { background: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green); font-weight: 600; }
-    .quiz-option.incorrect { background: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
-
-    .cert-canvas-container { display: flex; flex-direction: column; align-items: center; gap: 20px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 30px; }
-    .cert-input { width: 100%; max-width: 400px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; outline: none; text-align: center; }
-    canvas#certCanvas { max-width: 100%; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-
-    footer.nav-bar {
-      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0; height: 70px;
-      background: var(--bg-secondary); border-top: 1px solid var(--border-color);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 40px; z-index: 90;
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.92rem; font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      margin-bottom: 0.35rem;
+      line-height: 1.25;
     }
-    .btn-nav { padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-    .btn-prev { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); }
-    .btn-prev:hover { background: var(--bg-card-hover); }
-    .btn-next { background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan)); color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
-    .btn-next:hover { opacity: 0.9; }
+
+    p.subtitle { font-size: 0.98rem; color: var(--text-secondary); margin-bottom: 1.35rem; }
+
+    h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.22rem; font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 1.45rem 0 0.75rem 0;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.32rem;
+    }
+
+    p { margin-bottom: 0.85rem; color: var(--text-secondary); font-size: 0.94rem; }
+    ul, ol { margin-bottom: 1rem; padding-left: 1.4rem; color: var(--text-secondary); font-size: 0.93rem; }
+    li { margin-bottom: 0.34rem; }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.36rem;
+      border-radius: 4px;
+      color: var(--accent-cyan);
+    }
+
+    /* Action Box */
+    .action-box {
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin: 1.1rem 0 1.25rem 0;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.11), rgba(11, 15, 25, 0.45));
+    }
+
+    .action-box-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.95rem;
+      color: var(--accent-purple-light);
+      margin-bottom: 0.4rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .action-box ol { margin-bottom: 0; color: var(--text-primary); }
+    .action-box li { margin-bottom: 0.32rem; }
+    .action-box li:last-child { margin-bottom: 0; }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 0.9rem 1.15rem;
+      margin: 1rem 0;
+      border: 1px solid transparent;
+      background-color: var(--bg-secondary);
+    }
+
+    .callout-purple { border-color: rgba(139, 92, 246, 0.4); background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-cyan   { border-color: rgba(6, 182, 212, 0.4); background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-amber  { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(11, 15, 25, 0.4)); }
+    .callout-green  { border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(11, 15, 25, 0.4)); }
+
+    .callout-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.94rem;
+      margin-bottom: 0.28rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .callout-purple .callout-title { color: var(--accent-purple-light); }
+    .callout-cyan .callout-title   { color: var(--accent-cyan); }
+    .callout-amber .callout-title  { color: var(--accent-amber); }
+    .callout-green .callout-title  { color: var(--accent-green-light); }
+    .callout-content { font-size: 0.9rem; color: var(--text-secondary); }
+
+    /* Flow Diagram */
+    .diagram-box {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin: 0.95rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent-cyan);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .info-table {
+      width: 100%; border-collapse: collapse;
+      margin: 0.95rem 0 1.25rem 0;
+      background-color: var(--bg-card);
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .info-table th, .info-table td {
+      padding: 0.65rem 0.9rem;
+      text-align: left; font-size: 0.86rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .info-table th {
+      background-color: var(--code-bg);
+      color: var(--accent-cyan);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; text-transform: uppercase;
+      font-size: 0.72rem; letter-spacing: 0.06em;
+    }
+
+    .info-table tr:last-child td { border-bottom: none; }
+
+    /* Code Blocks */
+    .code-block-container {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0.85rem 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--bg-card);
+      padding: 0.42rem 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .code-lang-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem; color: var(--accent-cyan); font-weight: 600;
+    }
+
+    .copy-btn {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.2rem 0.58rem;
+      font-size: 0.72rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .copy-btn:hover { background-color: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
+
+    pre.code-content {
+      padding: 0.9rem 1.1rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 0.83rem; line-height: 1.54;
+      color: #d4d4d4;
+      background-color: var(--code-bg);
+    }
+
+    .token-keyword  { color: #569cd6; font-weight: 600; }
+    .token-control  { color: #c586c0; font-weight: 600; }
+    .token-string   { color: #ce9178; }
+    .token-function { color: #dcdcaa; }
+    .token-type     { color: #4ec9b0; }
+    .token-variable { color: #9cdcfe; }
+    .token-comment  { color: #6a9955; font-style: italic; }
+    .token-prompt   { color: #808080; user-select: none; }
+    .token-todo     { color: #f59e0b; font-weight: 700; }
+
+    /* Checklist */
+    .task-checklist { list-style: none; padding: 0; margin: 1.25rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .task-checkbox-container {
+      display: flex; align-items: flex-start; gap: 0.8rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.82rem 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container:hover { border-color: var(--accent-purple); background-color: var(--bg-card-hover); }
+
+    .custom-checkbox {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 2px; flex-shrink: 0;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container.checked .custom-checkbox { background-color: var(--accent-green); border-color: var(--accent-green); }
+
+    .check-mark {
+      width: 14px; height: 14px;
+      fill: none; stroke: #fff; stroke-width: 3;
+      stroke-linecap: round; stroke-linejoin: round;
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+
+    .task-checkbox-container.checked .check-mark { opacity: 1; }
+    .task-content { display: flex; flex-direction: column; }
+    .task-label { font-weight: 600; color: var(--text-primary); font-size: 0.92rem; }
+    .task-desc { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.1rem; }
+
+    /* Quiz */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-question {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.98rem;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    .quiz-option {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.62rem 0.92rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .quiz-option:hover { border-color: var(--accent-purple); color: var(--text-primary); }
+    .quiz-option.correct { background-color: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green-light); font-weight: 600; }
+    .quiz-option.incorrect { background-color: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
+
+    /* Certificate */
+    .cert-canvas-container {
+      display: flex; flex-direction: column; align-items: center; gap: 1.2rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.7rem;
+      margin-top: 1.15rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .cert-input {
+      width: 100%; max-width: 400px;
+      padding: 0.68rem 1.1rem;
+      background-color: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit; font-size: 0.96rem; font-weight: 600; text-align: center;
+    }
+
+    .cert-input:focus { outline: none; border-color: var(--accent-purple); box-shadow: var(--shadow-glow); }
+    .cert-actions { display: flex; gap: 0.85rem; }
+
+    .btn-cert {
+      padding: 0.58rem 1.2rem;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.89rem;
+      cursor: pointer; border: none;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-download { background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); color: #fff; box-shadow: var(--shadow-glow); }
+    .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-share { background-color: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-share:hover { border-color: var(--accent-purple); }
+
+    #certCanvas { max-width: 100%; height: auto; border-radius: 12px; border: 2px solid var(--border-color); }
+
+    /* Footer */
+    .nav-bar {
+      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0;
+      height: var(--footer-height);
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; z-index: 90;
+    }
+
+    .btn-nav {
+      padding: 0.5rem 1.15rem;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.87rem;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-nav:hover:not(:disabled) { border-color: var(--accent-purple); color: var(--accent-purple-light); }
+    .btn-next { background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); color: #fff; border: none; }
+    .btn-next:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+    .btn-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+    .footer-copyright { font-size: 0.76rem; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -179,508 +558,701 @@
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="brand">
-      <div class="brand-logo">MCP</div>
+      <div class="brand-logo">L5</div>
       <div>
-        <div class="brand-title">Lab 5: Model Context Protocol (MCP) & REST API Integration</div>
-        <div class="brand-subtitle">Google ADK V2 • CME Internal Support Desk</div>
+        <div class="brand-title">Lab 5: MCP Servers &amp; Hybrid ADK Agents</div>
+        <div class="brand-subtitle">FastMCP Streamable HTTP • ADK McpToolset + BigQueryToolset</div>
       </div>
     </div>
     <div class="nav-actions">
       <div class="progress-bar-container">
         <div class="progress-bar-fill" id="progressBar"></div>
       </div>
-      <span class="progress-percent" id="progressPercent">0%</span>
+      <span class="progress-percent-badge" id="progressPercent">0%</span>
       <button class="theme-toggle" onclick="toggleTheme()">
         <span id="themeIcon">🌙</span> Theme
       </button>
     </div>
   </header>
 
-  <!-- Main Content Wrapper -->
+  <!-- Main Wrapper -->
   <div class="main-wrapper">
 
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <div class="sidebar-heading">Lab Modules</div>
+      <div class="sidebar-heading">Lab 5 Steps</div>
       <ul class="step-list" id="stepsList">
         <li class="step-item active" onclick="goToStep(0)">
-          <span class="step-number">1</span>
-          <div class="step-info">
-            <span class="step-title">Overview & Environment Setup</span>
-            <span class="step-duration">5 mins</span>
-          </div>
+          <span class="step-number">0</span>
+          <span class="step-title">Overview &amp; Architecture</span>
         </li>
         <li class="step-item" onclick="goToStep(1)">
-          <span class="step-number">2</span>
-          <div class="step-info">
-            <span class="step-title">Part 5.1 & 5.2: REST API & MCP Integration</span>
-            <span class="step-duration">20 mins</span>
-          </div>
+          <span class="step-number">1</span>
+          <span class="step-title">Build &amp; Run MCP Server</span>
         </li>
         <li class="step-item" onclick="goToStep(2)">
-          <span class="step-number">3</span>
-          <div class="step-info">
-            <span class="step-title">Knowledge Assessment</span>
-            <span class="step-duration">5 mins</span>
-          </div>
+          <span class="step-number">2</span>
+          <span class="step-title">Connect ADK with McpToolset</span>
         </li>
         <li class="step-item" onclick="goToStep(3)">
+          <span class="step-number">3</span>
+          <span class="step-title">Run Hybrid MCP + BigQuery</span>
+        </li>
+        <li class="step-item" onclick="goToStep(4)">
           <span class="step-number">4</span>
-          <div class="step-info">
-            <span class="step-title">Completion Certificate</span>
-            <span class="step-duration">2 mins</span>
-          </div>
+          <span class="step-title">Student Challenge</span>
+          <span class="step-badge">Build</span>
+        </li>
+        <li class="step-item" onclick="goToStep(5)">
+          <span class="step-number">5</span>
+          <span class="step-title">Knowledge Check</span>
+        </li>
+        <li class="step-item" onclick="goToStep(6)">
+          <span class="step-number">6</span>
+          <span class="step-title">Lab Certificate</span>
         </li>
       </ul>
     </aside>
 
-    <!-- Main Panel Area -->
+    <!-- Main Content -->
     <main class="content-area">
 
-      <!-- STEP 0: OVERVIEW & SETUP -->
+      <!-- STEP 0: OVERVIEW -->
       <section class="content-panel active" id="panel-0">
-        <h1>Lab 5: Model Context Protocol (MCP) & REST API Integration</h1>
-        <p class="subtitle">Build an independent <b>CME Incident Management REST API</b> (FastAPI) and wrap it inside a <b>Model Context Protocol (MCP) Server</b> using Streamable HTTP to serve ADK agents.</p>
+        <h1>Lab 5: Custom MCP Servers &amp; Hybrid ADK Agents</h1>
+        <p class="subtitle">Take your Lab 4 BigQuery router to the next level by building a custom <strong>Model Context Protocol (MCP)</strong> server and wiring it into a hybrid ADK V2 agent.</p>
 
         <div class="callout callout-green">
-          <div class="callout-title">💡 System Architecture Flow</div>
+          <div class="callout-title">✅ Builds Directly on Lab 0 &amp; Lab 4</div>
           <div class="callout-content">
-            <pre style="font-family: 'Fira Code', monospace; font-size: 12px; color: var(--accent-cyan); background: transparent; border: none; padding: 0;">
-ADK Agent / Inspector ──(MCP Protocol)──> CME Incident MCP Server (Port 8002) ──(HTTP)──> Incident REST API (Port 8001)
-            </pre>
+            Your Python environment, ADC credentials, and BigQuery <code>cme_support</code> tables (<code>products</code> &amp; <code>market_status</code>) from Lab 4 are already ready. In Lab 5 we add a live <strong>MCP Server</strong> for operational incident tools!
           </div>
         </div>
 
-        <div class="os-tab-bar">
-          <button class="os-tab-btn active" onclick="switchOsTab('bash')">🐧 Linux / macOS / Bash</button>
-          <button class="os-tab-btn" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
-        </div>
+        <h2>Why MCP? From Lab 4 → Lab 5</h2>
+        <p>In Lab 4, <code>PRODUCT_SUPPORT</code> and <code>MARKET_STATUS_SUPPORT</code> queried BigQuery directly. Operational systems like <strong>Incident Management</strong> (ServiceNow, Jira, PagerDuty) live behind live APIs, not static warehouse tables. Instead of hardcoding API clients into every agent, <strong>MCP</strong> exposes reusable tools over a universal standard protocol.</p>
 
-        <div class="os-content active" data-os="bash">
-          <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">Terminal Commands - Setup & 3 Service Terminals</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-            </div>
-            <pre class="code-content"><code># ============================================================
-# TERMINAL 1: Launch FastAPI REST API (Keep Running)
-# ============================================================
-# For Git Bash (Windows): source lab1_getting_started/venv/Scripts/activate
-# For Linux/macOS: source lab1_getting_started/venv/bin/activate
-source lab1_getting_started/venv/Scripts/activate
-pip install -r lab5_mcp_agents/cme_agent/requirements.txt
-python -m uvicorn lab5_mcp_agents.cme_agent.integrations.incident_api.app:app --host 127.0.0.1 --port 8001
+        <div class="diagram-box">User Prompt ──► save_original_request ──► request_classifier ──► route_request
+                                                                     ├── INCIDENT_SUPPORT      ──► McpToolset      ──► FastMCP Server (:8002/mcp)
+                                                                     ├── MARKET_STATUS_SUPPORT ──► BigQueryToolset ──► cme_support.market_status
+                                                                     └── PRODUCT_SUPPORT       ──► BigQueryToolset ──► cme_support.products</div>
 
-# ============================================================
-# TERMINAL 2: Launch CME Incident MCP Server (Keep Running)
-# ============================================================
-# Open a 2nd terminal window/tab:
-source lab1_getting_started/venv/Scripts/activate
-python lab5_mcp_agents/cme_agent/integrations/incident_mcp/server.py
-
-# ============================================================
-# TERMINAL 3: Launch ADK Agent Web UI
-# ============================================================
-# Open a 3rd terminal window/tab:
-source lab1_getting_started/venv/Scripts/activate
-adk web --port 8000 lab5_mcp_agents/cme_agent</code></pre>
-          </div>
-        </div>
-
-        <div class="os-content" data-os="powershell">
-          <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">PowerShell Commands - Setup & 3 Service Terminals</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-            </div>
-            <pre class="code-content"><code># ============================================================
-# TERMINAL 1: Launch FastAPI REST API (Keep Running)
-# ============================================================
-.\lab1_getting_started\venv\Scripts\Activate.ps1
-pip install -r lab5_mcp_agents/cme_agent/requirements.txt
-python -m uvicorn lab5_mcp_agents.cme_agent.integrations.incident_api.app:app --host 127.0.0.1 --port 8001
-
-# ============================================================
-# TERMINAL 2: Launch CME Incident MCP Server (Keep Running)
-# ============================================================
-# Open a 2nd terminal window/tab:
-.\lab1_getting_started\venv\Scripts\Activate.ps1
-python lab5_mcp_agents/cme_agent/integrations/incident_mcp/server.py
-
-# ============================================================
-# TERMINAL 3: Launch ADK Agent Web UI
-# ============================================================
-# Open a 3rd terminal window/tab:
-.\lab1_getting_started\venv\Scripts\Activate.ps1
-adk web --port 8000 lab5_mcp_agents/cme_agent</code></pre>
-          </div>
-        </div>
-
-        <ul class="task-checklist">
-          <li class="task-checkbox-container" onclick="toggleTask(this, 't0_1')">
-            <div class="custom-checkbox">
-              <svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            </div>
-            <div class="task-content">
-              <span class="task-label">Launch REST API and MCP Server</span>
-              <span class="task-desc">Verify REST API is live on port 8001 and MCP Server is live on Streamable HTTP endpoint `http://127.0.0.1:8002/mcp`.</span>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <!-- STEP 1: API & MCP IMPLEMENTATION & VERIFICATION -->
-      <section class="content-panel" id="panel-1">
-        <h1>Part 5.1 & 5.2: REST API & MCP Server Integration</h1>
-        <p class="subtitle">Build the FastAPI REST API, expose it as business tools via Python FastMCP Server, configure Google ADK's <code>McpToolset</code>, and test agent execution.</p>
-
-        <h2>Part 5.1: CME Incident Management REST API</h2>
-        <div class="callout callout-cyan">
-          <div class="callout-title">📋 REST API Endpoints (Port 8001)</div>
-          <div class="callout-content">
-            Underlying REST microservice routes serving incident data:
-          </div>
-        </div>
-
-        <table class="api-table">
+        <h2>Lab 5 Folder Structure (<code>lab5_mcp_agents/</code>)</h2>
+        <table class="info-table">
           <thead>
             <tr>
-              <th>HTTP Method</th>
-              <th>Endpoint Route</th>
-              <th>Query / Path Params</th>
-              <th>Description & Status Code</th>
+              <th>Folder</th>
+              <th>Role</th>
+              <th>Transport / Backend</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code style="color: var(--accent-green);">GET</code></td>
-              <td><code>/health</code></td>
-              <td>None</td>
-              <td>Returns <code>{"status": "UP"}</code> (HTTP 200)</td>
+              <td><code>incident_mcp/</code></td>
+              <td>Custom CME Incident MCP Server (<code>FastMCP</code>)</td>
+              <td>Streamable HTTP on <code>http://127.0.0.1:8002/mcp</code></td>
             </tr>
             <tr>
-              <td><code style="color: var(--accent-green);">GET</code></td>
-              <td><code>/incidents</code></td>
-              <td>None</td>
-              <td>Returns all support incidents (HTTP 200)</td>
+              <td><code>cme_agent/</code></td>
+              <td>Hybrid ADK V2 Router Agent</td>
+              <td><code>McpToolset</code> (Incidents) + <code>BigQueryToolset</code> (Products &amp; Status)</td>
             </tr>
             <tr>
-              <td><code style="color: var(--accent-green);">GET</code></td>
-              <td><code>/incidents?symbol=NQ</code></td>
-              <td><code>symbol</code> (str)</td>
-              <td>Filters incidents by normalized product symbol (HTTP 200)</td>
-            </tr>
-            <tr>
-              <td><code style="color: var(--accent-green);">GET</code></td>
-              <td><code>/incidents/{incident_id}</code></td>
-              <td><code>incident_id</code> (str)</td>
-              <td>Returns metadata for specific incident or HTTP 404 Not Found</td>
+              <td><code>student_challenge/</code></td>
+              <td>Your turn: build <code>exchange_mcp/</code> + wire <code>exchange_agent/</code></td>
+              <td>Streamable HTTP on <code>http://127.0.0.1:8003/mcp</code> + BigQuery</td>
             </tr>
           </tbody>
         </table>
 
-        <h2>Part 5.2: CME Incident MCP Server (Port 8002)</h2>
-        <div class="callout callout-purple">
-          <div class="callout-title">🛠️ Exposed MCP Tools</div>
-          <div class="callout-content">
-            The MCP server wraps REST API calls into clean, business-level LLM tools:
-            <ul style="margin-left: 20px; margin-top: 6px;">
-              <li><code>get_incident_by_id(incident_id: str)</code> → calls <code>GET http://127.0.0.1:8001/incidents/{incident_id}</code></li>
-              <li><code>get_incidents_by_symbol(symbol: str)</code> → calls <code>GET http://127.0.0.1:8001/incidents?symbol={symbol}</code></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">MCP Server Implementation (integrations/incident_mcp/server.py)</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>import httpx
-from mcp.server.mcpserver import MCPServer
-
-REST_API_BASE_URL = "http://127.0.0.1:8001"
-HTTP_TIMEOUT = 5.0
-
-mcp = MCPServer("CME Incident Management MCP Server")
-
-@mcp.tool()
-def get_incident_by_id(incident_id: str) -> dict:
-    """Retrieve details for a specific CME incident by its unique ID (e.g., 'INC-101')."""
-    normalized_id = incident_id.strip().upper()
-    print(f"[MCP] get_incident_by_id called incident_id={normalized_id}", flush=True)
-    try:
-        with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-            resp = client.get(f"{REST_API_BASE_URL}/incidents/{normalized_id}")
-            if resp.status_code == 200: return resp.json()
-            if resp.status_code == 404: return {"found": False, "error": f"Incident '{normalized_id}' not found"}
-            return {"found": False, "error": "Incident service unavailable"}
-    except Exception:
-        return {"found": False, "error": "Incident service unavailable"}
-
-@mcp.tool()
-def get_incidents_by_symbol(symbol: str) -> dict:
-    """Retrieve all CME incidents associated with a specific trading product symbol (e.g., 'NQ', 'ES')."""
-    normalized_symbol = symbol.strip().upper()
-    print(f"[MCP] get_incidents_by_symbol called symbol={normalized_symbol}", flush=True)
-    try:
-        with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-            resp = client.get(f"{REST_API_BASE_URL}/incidents", params={"symbol": normalized_symbol})
-            if resp.status_code == 200: return resp.json()
-            if resp.status_code == 404: return {"found": False, "error": f"No incidents found for symbol '{normalized_symbol}'"}
-            return {"found": False, "error": "Incident service unavailable"}
-    except Exception:
-        return {"found": False, "error": "Incident service unavailable"}
-
-if __name__ == "__main__":
-    mcp.run(
-        transport="streamable-http",
-        host="127.0.0.1",
-        port=8002,
-        streamable_http_path="/mcp",
-    )</code></pre>
-        </div>
-
-        <h2>Google ADK McpToolset Configuration (cme_agent/tools.py)</h2>
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">ADK McpToolset Definition (lab5_mcp_agents/cme_agent/tools.py)</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
-
-# Connect ADK agents to the Streamable HTTP MCP Server on port 8002
-mcp_connection_params = StreamableHTTPConnectionParams(
-    url="http://127.0.0.1:8002/mcp"
-)
-
-# Instantiate ADK McpToolset wrapping remote MCP Server
-incident_mcp_toolset = McpToolset(
-    connection_params=mcp_connection_params
-)</code></pre>
-        </div>
-
-        <div class="callout callout-amber">
-          <div class="callout-title">🧪 Sample Test Prompts for ADK Agent / Web UI</div>
-          <div class="callout-content">
-            Test the integrated agent using <code>adk web --port 8000 lab5_mcp_agents/cme_agent</code> or ADK CLI:
-            <ul style="margin-left: 20px; margin-top: 6px;">
-              <li><code>"What is the status of incident INC-101?"</code> → Agent executes <code>get_incident_by_id("INC-101")</code></li>
-              <li><code>"Are there any active support incidents affecting NQ futures?"</code> → Agent executes <code>get_incidents_by_symbol("NQ")</code></li>
-              <li><code>"Look up incident INC-999"</code> → Agent handles 404 gracefully</li>
-              <li><code>[Fault Injection] Stop port 8001 REST API and test INC-101</code> → Agent reports <code>Incident service unavailable</code> safely</li>
-            </ul>
-          </div>
-        </div>
-
         <ul class="task-checklist">
-          <li class="task-checkbox-container" onclick="toggleTask(this, 't1_1')">
-            <div class="custom-checkbox">
-              <svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            </div>
+          <li class="task-checkbox-container" data-task-id="t0_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Test MCP Server Discovery & ADK Tool Execution</span>
-              <span class="task-desc">Verify tool discovery (`get_incident_by_id`, `get_incidents_by_symbol`), test prompts, and confirm clean error handling when REST API is stopped.</span>
+              <span class="task-label">Review the Hybrid MCP + BigQuery architecture</span>
+              <span class="task-desc">Understand how operational tools move to an MCP Server while analytical queries stay on BigQuery.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 2: QUIZ -->
-      <section class="content-panel" id="panel-quiz">
-        <h1>Knowledge Assessment</h1>
-        <p class="subtitle">Test your understanding of Model Context Protocol (MCP), Streamable HTTP transport, and ADK toolset integration.</p>
+      <!-- STEP 1: BUILD & START MCP SERVER -->
+      <section class="content-panel" id="panel-1">
+        <h1>Step 1: Build &amp; Start the MCP Server</h1>
+        <p class="subtitle">Inspect <code>incident_mcp/server.py</code> and launch your Streamable HTTP MCP Server in Terminal 1.</p>
 
-        <div class="quiz-card">
-          <div class="quiz-question">1. Which transport protocol is used to run the CME Incident MCP Server on port 8002?</div>
-          <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) Stdio transport (stdin/stdout)</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) Streamable HTTP transport (`/mcp`)</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) gRPC binary stream</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) WebSockets endpoint</div>
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>lab5_mcp_agents/incident_mcp/server.py</code> and examine how <code>FastMCP</code> and <code>@mcp.tool()</code> expose Python functions as discoverable MCP tools.</li>
+            <li>Open <strong>Terminal 1</strong> inside <code>lab5_mcp_agents/</code> and start the MCP server (leave it running for Steps 2–3).</li>
+          </ol>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">incident_mcp/server.py (Key Structure)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> mcp.server.fastmcp <span class="token-keyword">import</span> FastMCP
+<span class="token-keyword">from</span> data <span class="token-keyword">import</span> INCIDENTS
+
+<span class="token-comment"># 1. Initialize FastMCP over Streamable HTTP</span>
+<span class="token-variable">mcp</span> = FastMCP(
+    name=<span class="token-string">"CME Incident Management MCP Server"</span>,
+    host=<span class="token-string">"127.0.0.1"</span>,
+    port=8002,
+    streamable_http_path=<span class="token-string">"/mcp"</span>,
+)
+
+<span class="token-comment"># 2. Expose business-level functions with @mcp.tool()</span>
+@mcp.tool()
+<span class="token-keyword">def</span> <span class="token-function">get_incident_by_id</span>(incident_id: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
+    <span class="token-string">"""Retrieve details for a specific CME incident by ID (e.g., 'INC-101')."""</span>
+    ...
+
+@mcp.tool()
+<span class="token-keyword">def</span> <span class="token-function">get_incidents_by_symbol</span>(symbol: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
+    <span class="token-string">"""Retrieve all CME incidents for a product symbol (e.g., 'NQ', 'ES', 'CL')."""</span>
+    ...
+
+@mcp.tool()
+<span class="token-keyword">def</span> <span class="token-function">list_open_incidents</span>() -> <span class="token-type">dict</span>:
+    <span class="token-string">"""List all currently OPEN or INVESTIGATING CME incidents."""</span>
+    ...
+
+<span class="token-comment"># 3. Serve over Streamable HTTP</span>
+<span class="token-control">if</span> __name__ == <span class="token-string">"__main__"</span>:
+    mcp.run(transport=<span class="token-string">"streamable-http"</span>)</code></pre>
+        </div>
+
+        <h2>Start the MCP Server (Terminal 1)</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 1 — Run from lab5_mcp_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-prompt">$</span> cd lab5_mcp_agents
+<span class="token-prompt">$</span> python incident_mcp/server.py</code></pre>
+        </div>
+
+        <div class="callout callout-purple">
+          <div class="callout-title">🏢 Enterprise Decoupling Pattern</div>
+          <div class="callout-content">
+            Notice that agents never know how incidents are stored. Today <code>incident_mcp/server.py</code> reads from <code>data.py</code>; in production you swap that lookup for an internal REST API call (e.g. ServiceNow or Jira via <code>httpx</code>) with <strong>zero changes to any ADK agent</strong>.
           </div>
         </div>
 
-        <div class="quiz-card">
-          <div class="quiz-question">2. How does Google ADK connect to the remote Streamable HTTP MCP Server?</div>
-          <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) Using raw curl shell execution</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) Using `McpToolset` with `StreamableHTTPConnectionParams(url="http://127.0.0.1:8002/mcp")`</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) Using BigQueryToolset credentials</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) Hardcoding REST URLs inside the prompt</div>
-          </div>
-        </div>
-
-        <div class="quiz-card">
-          <div class="quiz-question">3. What does the MCP Server return when the underlying REST API service on port 8001 is unavailable or timed out?</div>
-          <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) Raw Python exception traceback</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) A controlled dictionary `{"found": False, "error": "Incident service unavailable"}`</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) A crash and server exit code 1</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) Null output</div>
-          </div>
-        </div>
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t1_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Start <code>incident_mcp/server.py</code> in Terminal 1</span>
+              <span class="task-desc">Confirm it prints <code>Starting CME Incident Management MCP Server on http://127.0.0.1:8002/mcp</code> and Uvicorn is listening.</span>
+            </div>
+          </li>
+        </ul>
       </section>
 
-      <!-- STEP 3: CERTIFICATE -->
-      <section class="content-panel" id="panel-cert">
-        <h1>Completion Certificate</h1>
-        <p class="subtitle">Congratulations on building and integrating the CME Incident Management MCP Server with Google ADK V2!</p>
+      <!-- STEP 2: CONNECT ADK WITH MCPTOOLSET -->
+      <section class="content-panel" id="panel-2">
+        <h1>Step 2: Connect ADK with <code>McpToolset</code></h1>
+        <p class="subtitle">See how <code>cme_agent/tools.py</code> dynamically discovers MCP tools and plugs them into your Lab 4 workflow.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>lab5_mcp_agents/cme_agent/tools.py</code> — just <strong>6 lines of code</strong> connect ADK to your MCP Server.</li>
+            <li>Open <code>lab5_mcp_agents/cme_agent/agent.py</code> — see how <code>incident_support_agent</code> uses <code>incident_mcp_toolset</code> while <code>market_status_support_agent</code> and <code>product_support_agent</code> keep using <code>bigquery_toolset</code>.</li>
+          </ol>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">cme_agent/tools.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> google.adk.tools.mcp_tool <span class="token-keyword">import</span> McpToolset, StreamableHTTPConnectionParams
+
+<span class="token-variable">mcp_connection_params</span> = StreamableHTTPConnectionParams(
+    url=<span class="token-string">"http://127.0.0.1:8002/mcp"</span>
+)
+
+<span class="token-variable">incident_mcp_toolset</span> = McpToolset(
+    connection_params=mcp_connection_params
+)</code></pre>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">cme_agent/agent.py (Hybrid Specialists)</span>
+          </div>
+          <pre class="code-content"><code><span class="token-comment"># Operational live tickets -> Custom MCP Server</span>
+<span class="token-variable">incident_support_agent</span> = Agent(
+    name=<span class="token-string">"incident_support_agent"</span>, model=MODEL, ...,
+    tools=[incident_mcp_toolset],
+)
+
+<span class="token-comment"># Analytical warehouse data -> BigQuery (carried over from Lab 4)</span>
+<span class="token-variable">market_status_support_agent</span> = Agent(..., tools=[bigquery_toolset])
+<span class="token-variable">product_support_agent</span>       = Agent(..., tools=[bigquery_toolset])</code></pre>
+        </div>
+
+        <h2>BigQueryToolset vs. McpToolset</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Toolset</th>
+              <th>Best Used For</th>
+              <th>How Tools Are Discovered</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BigQueryToolset</code> (Lab 4)</td>
+              <td>Read-only analytical SQL queries on GCP BigQuery tables</td>
+              <td>Built-in ADK tools (<code>get_table_info</code>, <code>execute_sql</code>)</td>
+            </tr>
+            <tr>
+              <td><code>McpToolset</code> (Lab 5)</td>
+              <td>Operational services, internal APIs, tickets, custom domain tools</td>
+              <td>Dynamically discovered at runtime from any MCP Server's <code>tools/list</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Inspect <code>cme_agent/tools.py</code> &amp; <code>cme_agent/agent.py</code></span>
+              <span class="task-desc">Notice that the agent never imports Python functions from <code>incident_mcp/</code> — it discovers them over HTTP!</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 3: RUN HYBRID AGENT -->
+      <section class="content-panel" id="panel-3">
+        <h1>Step 3: Run &amp; Inspect the Hybrid Agent</h1>
+        <p class="subtitle">Run live queries across both your MCP Server and BigQuery, and watch server logs + ADK Web Graph in real time.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Keep <strong>Terminal 1</strong> running (<code>python incident_mcp/server.py</code>).</li>
+            <li>Open <strong>Terminal 2</strong> inside <code>lab5_mcp_agents/</code> and run the 4 test commands below — watch <code>[MCP Server] ...</code> logs print live in Terminal 1!</li>
+            <li>Run <code>adk web</code>, select <code>cme_agent</code>, and inspect <strong>Events → Graph</strong> to see both MCP tool calls and BigQuery SQL calls.</li>
+          </ol>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 2 — Run from lab5_mcp_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-comment"># 1. MCP Server: lookup incidents by product symbol</span>
+<span class="token-prompt">$</span> adk run cme_agent "Are there any incidents affecting NQ?"
+
+<span class="token-comment"># 2. MCP Server: lookup a specific incident ticket ID</span>
+<span class="token-prompt">$</span> adk run cme_agent "What is the status of INC-101?"
+
+<span class="token-comment"># 3. MCP Server: list all active/open incidents</span>
+<span class="token-prompt">$</span> adk run cme_agent "Show me all currently open incidents"
+
+<span class="token-comment"># 4. BigQuery (Lab 4 path still works seamlessly!)</span>
+<span class="token-prompt">$</span> adk run cme_agent "What is the contract size of ES?"
+
+<span class="token-comment"># 5. Visual inspection in ADK Web UI (http://127.0.0.1:8000 -> select 'cme_agent')</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+        </div>
+
+        <h2>Expected Results</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Test Prompt</th>
+              <th>Route &amp; Backend</th>
+              <th>Tool Called &amp; Expected Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>"Incidents affecting NQ?"</code></td>
+              <td><code>INCIDENT_SUPPORT</code> → MCP (:8002)</td>
+              <td><code>get_incidents_by_symbol("NQ")</code> → <code>INC-101</code> &amp; <code>INC-104</code></td>
+            </tr>
+            <tr>
+              <td><code>"Status of INC-101?"</code></td>
+              <td><code>INCIDENT_SUPPORT</code> → MCP (:8002)</td>
+              <td><code>get_incident_by_id("INC-101")</code> → <code>INVESTIGATING</code> (HIGH, ITCH feed delay)</td>
+            </tr>
+            <tr>
+              <td><code>"All currently open incidents"</code></td>
+              <td><code>INCIDENT_SUPPORT</code> → MCP (:8002)</td>
+              <td><code>list_open_incidents()</code> → <code>INC-101</code>, <code>INC-102</code>, <code>INC-104</code></td>
+            </tr>
+            <tr>
+              <td><code>"Contract size of ES?"</code></td>
+              <td><code>PRODUCT_SUPPORT</code> → BigQuery</td>
+              <td><code>execute_sql</code> → <code>$50 x S&amp;P 500 Index</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Run all 4 hybrid prompts &amp; verify Terminal 1 MCP logs</span>
+              <span class="task-desc">Confirm MCP calls appear in Terminal 1 while BigQuery handles product queries seamlessly.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: STUDENT CHALLENGE -->
+      <section class="content-panel" id="panel-4">
+        <h1>Step 4: Student Challenge — Build Your Own MCP Server</h1>
+        <p class="subtitle">Build a brand-new CME Exchange MCP Server from scratch and connect it to a hybrid ADK agent in <code>lab5_mcp_agents/student_challenge/</code>.</p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">🏋️ Your Mission</div>
+          <div class="callout-content">
+            Build the <strong>CME Exchange MCP Server</strong> on port <code>8003</code> (serving metadata from <code>exchange_mcp/data.py</code>) and wire it into the hybrid <strong>Exchange Support Agent</strong> so exchange metadata comes from your MCP Server while product lists come from BigQuery (<code>cme_support.exchange_products</code> from Lab 4's challenge!).
+          </div>
+        </div>
+
+        <div class="diagram-box">User Prompt ──► save_original_request ──► request_classifier ──► route_request
+                                                                     ├── EXCHANGE_INFO ──► Your McpToolset ──► Your FastMCP Server (:8003/mcp)
+                                                                     └── PRODUCT_INFO  ──► BigQueryToolset ──► cme_support.exchange_products</div>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 Challenge TODO Checklist</div>
+          <ol>
+            <li><strong>Build the Exchange MCP Server (<code>student_challenge/exchange_mcp/server.py</code> — TODOs 1–4):</strong>
+              <ul>
+                <li>Initialize a <code>FastMCP</code> server listening on <code>127.0.0.1</code>, port <code>8003</code>, Streamable HTTP path <code>/mcp</code>.</li>
+                <li>Expose <code>get_exchange_details(exchange_code: str)</code> and <code>list_all_exchanges()</code> as MCP tools with clear docstrings backed by <code>data.py</code>.</li>
+                <li>Start the server using the Streamable HTTP transport.</li>
+              </ul>
+            </li>
+            <li><strong>Configure the ADK MCP Client (<code>student_challenge/exchange_agent/tools.py</code> — TODO 5):</strong>
+              <ul>
+                <li>Configure the Streamable HTTP connection parameters for port <code>8003</code> and instantiate the <code>McpToolset</code>.</li>
+              </ul>
+            </li>
+            <li><strong>Wire the Hybrid Agent (<code>student_challenge/exchange_agent/agent.py</code> — TODO 6):</strong>
+              <ul>
+                <li>Import your MCP toolset and register it on <code>exchange_info_agent</code> (the BigQuery <code>product_info_agent</code> route is already complete).</li>
+              </ul>
+            </li>
+            <li><strong>Run &amp; Verify Both Routes:</strong> Start your MCP server in Terminal 1, then run the test prompts below in Terminal 2 and inspect the runtime graph in <code>adk web</code>.</li>
+          </ol>
+        </div>
+
+        <h2>Test Your Challenge MCP Server &amp; Hybrid Agent</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 1 — Start Your Exchange MCP Server</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-prompt">$</span> cd lab5_mcp_agents
+<span class="token-prompt">$</span> python student_challenge/exchange_mcp/server.py</code></pre>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 2 — Run from lab5_mcp_agents/student_challenge/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-prompt">$</span> cd lab5_mcp_agents/student_challenge
+
+<span class="token-comment"># 1. Your MCP Server (:8003) -> get_exchange_details</span>
+<span class="token-prompt">$</span> adk run exchange_agent "Tell me about NYMEX"
+
+<span class="token-comment"># 2. Your MCP Server (:8003) -> list_all_exchanges</span>
+<span class="token-prompt">$</span> adk run exchange_agent "List all CME Group exchanges"
+
+<span class="token-comment"># 3. BigQuery (cme_support.exchange_products)</span>
+<span class="token-prompt">$</span> adk run exchange_agent "Which products trade on COMEX?"
+
+<span class="token-comment"># 4. Inspect MCP &amp; BigQuery routes live in ADK Web UI (select 'exchange_agent')</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+        </div>
+
+        <h2>Expected Challenge Results</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Prompt</th>
+              <th>Route &amp; Backend</th>
+              <th>Expected Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>"Tell me about NYMEX"</code></td>
+              <td><code>EXCHANGE_INFO</code> → Your MCP (:8003)</td>
+              <td>New York Mercantile Exchange, New York (energy futures)</td>
+            </tr>
+            <tr>
+              <td><code>"List all CME Group exchanges"</code></td>
+              <td><code>EXCHANGE_INFO</code> → Your MCP (:8003)</td>
+              <td>Lists all 4 exchanges: <code>CME</code>, <code>CBOT</code>, <code>NYMEX</code>, <code>COMEX</code></td>
+            </tr>
+            <tr>
+              <td><code>"Which products trade on COMEX?"</code></td>
+              <td><code>PRODUCT_INFO</code> → BigQuery</td>
+              <td><code>GC</code> (Gold Futures) and <code>SI</code> (Silver Futures)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t4_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Build Exchange MCP Server &amp; pass all 3 hybrid tests</span>
+              <span class="task-desc">Confirm your port 8003 MCP Server handles exchange queries and BigQuery handles product queries.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 5: KNOWLEDGE CHECK -->
+      <section class="content-panel" id="panel-5">
+        <h1>Step 5: Knowledge Check</h1>
+        <p class="subtitle">Check your understanding of FastMCP servers, Streamable HTTP, and ADK's <code>McpToolset</code>.</p>
+
+        <div class="quiz-card">
+          <div class="quiz-question">1. What is the main architectural advantage of exposing operational tools through an MCP Server instead of writing direct Python functions inside every agent?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) MCP Servers eliminate the need for Python docstrings</div>
+            <div class="quiz-option" data-correct="true">B) Decoupling &amp; reusability — any MCP-compatible agent discovers and calls the tools over a standard protocol, and backend changes require zero agent code edits</div>
+            <div class="quiz-option" data-correct="false">C) MCP Servers automatically replace BigQuery for all data warehousing</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">2. In Google ADK, which two classes connect an agent to a remote HTTP MCP Server?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true">A) <code>StreamableHTTPConnectionParams</code> and <code>McpToolset</code></div>
+            <div class="quiz-option" data-correct="false">B) <code>BigQueryCredentialsConfig</code> and <code>BigQueryToolset</code></div>
+            <div class="quiz-option" data-correct="false">C) <code>FastMCP</code> and <code>JoinNode</code></div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">3. Why are clear docstrings and type annotations critical on <code>@mcp.tool()</code> functions?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) Python refuses to start HTTP servers without docstrings</div>
+            <div class="quiz-option" data-correct="true">B) FastMCP converts them into the JSON schema &amp; tool descriptions that Gemini uses to decide which tool to call and what arguments to pass</div>
+            <div class="quiz-option" data-correct="false">C) They encrypt the Streamable HTTP traffic automatically</div>
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t5_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Complete the Knowledge Check</span>
+              <span class="task-desc">Select the correct answers for all 3 MCP architecture questions.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 6: CERTIFICATE -->
+      <section class="content-panel" id="panel-6">
+        <h1>Step 6: Lab Completion Certificate</h1>
+        <p class="subtitle">Congratulations! You built custom MCP Servers and wired hybrid MCP + BigQuery agents with Google ADK.</p>
 
         <div class="cert-canvas-container">
-          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Full Name" oninput="generateCertificate()">
+          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Name for Certificate" oninput="generateCertificate()">
+          <div class="cert-actions">
+            <button class="btn-cert btn-download" onclick="downloadCertificate()">📥 Download Certificate</button>
+            <button class="btn-cert btn-share" onclick="shareCertificate()">🔗 Share Certificate</button>
+          </div>
           <canvas id="certCanvas" width="800" height="500"></canvas>
         </div>
       </section>
 
     </main>
 
-    <!-- Bottom Navigation Footer -->
+    <!-- Sticky Footer -->
     <footer class="nav-bar">
       <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
+      <span class="footer-copyright">© 2026 Navdeep Kaur · Google Agentic AI Training Series. All rights reserved.</span>
       <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
     </footer>
-
   </div>
 
+  <!-- SPA Controller -->
   <script>
     let currentStep = 0;
-    const totalSteps = 4;
+    const totalSteps = 7;
 
-    function goToStep(index) {
-      if (index < 0 || index >= totalSteps) return;
-      
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= totalSteps) return;
+
       document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
 
-      currentStep = index;
-      
-      const targetPanel = document.getElementById(index === 2 ? 'panel-quiz' : (index === 3 ? 'panel-cert' : `panel-${index}`));
+      const targetPanel = document.getElementById(`panel-${stepIndex}`);
       if (targetPanel) targetPanel.classList.add('active');
 
       const stepItems = document.querySelectorAll('.step-item');
-      if (stepItems[index]) stepItems[index].classList.add('active');
+      if (stepItems[stepIndex]) stepItems[stepIndex].classList.add('active');
 
-      document.getElementById('btnPrev').style.visibility = index === 0 ? 'hidden' : 'visible';
-      document.getElementById('btnNext').innerText = index === totalSteps - 1 ? 'Finish Lab' : 'Next Step →';
+      currentStep = stepIndex;
+      updateNavButtons();
 
-      updateProgress();
-      if (index === 3) generateCertificate();
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+
+      if (currentStep === 6) generateCertificate();
     }
 
-    function changeStep(delta) {
-      goToStep(currentStep + delta);
-    }
+    function changeStep(delta) { goToStep(currentStep + delta); }
 
-    function switchOsTab(os) {
-      document.querySelectorAll('.os-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.os-content').forEach(c => c.classList.remove('active'));
+    function updateNavButtons() {
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      btnPrev.disabled = (currentStep === 0);
 
-      document.querySelectorAll(`.os-tab-btn`).forEach(btn => {
-        if (btn.innerText.toLowerCase().includes(os)) btn.classList.add('active');
-      });
-
-      document.querySelectorAll(`.os-content[data-os="${os}"]`).forEach(c => c.classList.add('active'));
+      if (currentStep === totalSteps - 1) {
+        btnNext.innerText = 'Completed 🎉';
+        btnNext.disabled = true;
+      } else {
+        btnNext.innerText = 'Next Step →';
+        btnNext.disabled = false;
+      }
     }
 
     function toggleTheme() {
       const html = document.documentElement;
-      const nextTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', nextTheme);
-      document.getElementById('themeIcon').innerText = nextTheme === 'dark' ? '🌙' : '☀️';
-      if (currentStep === 3) generateCertificate();
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeIcon').innerText = newTheme === 'dark' ? '🌙' : '☀️';
+      if (currentStep === 6) generateCertificate();
     }
 
-    function toggleTask(el, id) {
-      el.classList.toggle('checked');
+    function toggleTask(element) {
+      element.classList.toggle('checked');
       updateProgress();
     }
 
     function updateProgress() {
       const totalTasks = document.querySelectorAll('.task-checkbox-container').length;
       const checkedTasks = document.querySelectorAll('.task-checkbox-container.checked').length;
-      const percent = totalTasks === 0 ? 0 : Math.round((checkedTasks / totalTasks) * 100);
-      
-      document.getElementById('progressBar').style.width = percent + '%';
-      document.getElementById('progressPercent').innerText = percent + '%';
-    }
+      const percentage = totalTasks > 0 ? Math.round((checkedTasks / totalTasks) * 100) : 0;
 
-    function copyCode(btn) {
-      const code = btn.parentElement.nextElementSibling.innerText;
-      navigator.clipboard.writeText(code).then(() => {
-        const orig = btn.innerText;
-        btn.innerText = 'Copied!';
-        setTimeout(() => btn.innerText = orig, 1500);
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressPercent').innerText = `${percentage}%`;
+
+      document.querySelectorAll('.content-panel').forEach((panel, idx) => {
+        const panelTasks = panel.querySelectorAll('.task-checkbox-container');
+        if (panelTasks.length > 0) {
+          const allDone = Array.from(panelTasks).every(t => t.classList.contains('checked'));
+          const stepItem = document.querySelectorAll('.step-item')[idx];
+          if (stepItem) stepItem.classList.toggle('completed', allDone);
+        }
       });
     }
 
-    function checkQuiz(el, isCorrect) {
-      const parent = el.parentElement;
-      parent.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('correct', 'incorrect'));
-      if (isCorrect) {
-        el.classList.add('correct');
-      } else {
-        el.classList.add('incorrect');
-      }
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block-container').querySelector('pre.code-content');
+      const cleaned = pre.innerText
+        .split('\n')
+        .map(line => line.replace(/^(\$|PS>)\s+/, ''))
+        .join('\n');
+
+      navigator.clipboard.writeText(cleaned).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ffffff';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    function setupQuizListeners() {
+      document.querySelectorAll('.quiz-option').forEach(option => {
+        option.addEventListener('click', function() {
+          const parent = this.closest('.quiz-options');
+          parent.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('correct', 'incorrect'));
+          this.classList.add(this.getAttribute('data-correct') === 'true' ? 'correct' : 'incorrect');
+        });
+      });
     }
 
     function generateCertificate() {
       const canvas = document.getElementById('certCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const name = document.getElementById('studentNameInput').value.trim() || "CME AI & MCP Engineer";
+      const name = document.getElementById('studentNameInput').value.trim() || 'Valued Developer';
 
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = '#0b0f19';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Decorative Border
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 8;
       ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-      ctx.strokeStyle = "#06b6d4";
+      ctx.strokeStyle = '#06b6d4';
       ctx.lineWidth = 2;
-      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+      ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
 
-      // Title
-      ctx.fillStyle = "#10b981";
-      ctx.font = "bold 26px Outfit, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("CERTIFICATE OF COMPLETION", canvas.width / 2, 90);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 80);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px Inter, sans-serif";
-      ctx.fillText("PROUDLY PRESENTED TO", canvas.width / 2, 130);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 125);
 
-      // Student Name
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 32px Outfit, sans-serif";
-      ctx.fillText(name, canvas.width / 2, 190);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('This certifies that', canvas.width / 2, 175);
 
-      ctx.strokeStyle = "#334155";
-      ctx.beginPath();
-      ctx.moveTo(200, 210);
-      ctx.lineTo(600, 210);
-      ctx.stroke();
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = 'bold 32px Outfit, sans-serif';
+      ctx.fillText(name, canvas.width / 2, 230);
 
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "15px Inter, sans-serif";
-      ctx.fillText("For successfully completing hands-on training in", canvas.width / 2, 260);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('has successfully completed Lab 5:', canvas.width / 2, 280);
 
-      ctx.fillStyle = "#06b6d4";
-      ctx.font = "bold 20px Outfit, sans-serif";
-      ctx.fillText("Lab 5: Model Context Protocol (MCP) & REST API Integration", canvas.width / 2, 300);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 20px Outfit, sans-serif';
+      ctx.fillText('Building MCP Servers & Hybrid ADK Agents', canvas.width / 2, 320);
 
-      ctx.fillStyle = "#64748b";
-      ctx.font = "13px Inter, sans-serif";
-      ctx.fillText("CME Support Desk • FastAPI • FastMCP • Streamable HTTP • ADK McpToolset • Enterprise Resiliency", canvas.width / 2, 335);
-
-      // Date & Seal
       const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "12px Inter, sans-serif";
-      ctx.fillText(`Issued on ${today} • CME Group AI Training`, canvas.width / 2, 420);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(`Issued on ${today} · Authorized Training Curriculum`, canvas.width / 2, 400);
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.font = 'bold 14px JetBrains Mono, monospace';
+      ctx.fillText('Verified: FastMCP • Streamable HTTP • ADK McpToolset + BigQuery', canvas.width / 2, 435);
     }
+
+    function downloadCertificate() {
+      generateCertificate();
+      const link = document.createElement('a');
+      link.download = 'Lab5_MCP_Agents_Certificate.png';
+      link.href = document.getElementById('certCanvas').toDataURL('image/png');
+      link.click();
+    }
+
+    function shareCertificate() {
+      const name = document.getElementById('studentNameInput').value.trim() || 'I';
+      const text = `${name} just completed Lab 5: Building MCP Servers & Hybrid ADK Agents (FastMCP + BigQuery)!`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert('Share text copied to clipboard!'));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNavButtons();
+      setupQuizListeners();
+    });
   </script>
 </body>
 </html>

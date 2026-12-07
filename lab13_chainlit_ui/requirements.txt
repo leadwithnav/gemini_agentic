@@ -1,3 +1,0 @@
-chainlit
-httpx
-google-auth

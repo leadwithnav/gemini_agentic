@@ -1,10 +1,9 @@
 """
-Lab 5 Student Challenge:
-MCP Tool Configuration
+Lab 5 Student Challenge — MCP Client Toolset Configuration
 
 Goal:
-Connect the ADK agent to the Exchange MCP Server
-using Streamable HTTP.
+Connect your ADK Exchange Agent to your custom Exchange MCP Server
+running on Streamable HTTP at http://127.0.0.1:8003/mcp.
 """
 
 from google.adk.tools.mcp_tool import (
@@ -12,29 +11,12 @@ from google.adk.tools.mcp_tool import (
     StreamableHTTPConnectionParams,
 )
 
-
 # ============================================================
-# 1. CONFIGURE MCP CONNECTION
+# TODO 5: CONFIGURE STREAMABLE HTTP CONNECTION & MCP TOOLSET
 # ============================================================
+# 1. Create StreamableHTTPConnectionParams pointing to http://127.0.0.1:8003/mcp
+# 2. Instantiate McpToolset(connection_params=...) and assign it to exchange_mcp_toolset
 
-# TODO 1:
-# Configure Streamable HTTP connection to:
-#
-# http://127.0.0.1:8002/mcp
+mcp_connection_params = None  # TODO 5A: StreamableHTTPConnectionParams(...)
 
-mcp_connection_params = StreamableHTTPConnectionParams(
-    url="Add URL Here"
-)
-
-
-# ============================================================
-# 2. CREATE MCP TOOLSET
-# ============================================================
-
-# TODO 2:
-# Create an ADK McpToolset using the
-# connection parameters defined above.
-
-exchange_mcp_toolset = McpToolset(
-    connection_params= "add connection params"
-)
+exchange_mcp_toolset = None   # TODO 5B: McpToolset(...)

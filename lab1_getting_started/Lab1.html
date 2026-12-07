@@ -942,54 +942,18 @@ SAFETY &amp; BOUNDARIES:
         </div>
 
         <div class="action-box">
-          <div class="action-box-title">📋 Exact Tasks to Complete</div>
+          <div class="action-box-title">📋 Challenge TODO Checklist</div>
           <ol>
-            <li><strong>Edit <code>student_challenge/tools.py</code></strong> — Replace the <code>TODO</code> docstrings in <code>get_exchange_details(exchange: str)</code> and <code>list_products_by_exchange(exchange: str)</code> with clear purpose + <code>Args:</code> descriptions (including examples: <code>CME, CBOT, NYMEX, COMEX</code>).</li>
-            <li><strong>Edit <code>student_challenge/agent.py</code></strong> — Fill in:
+            <li><strong>Document the Tools (<code>student_challenge/tools.py</code>):</strong> Replace the placeholder <code>TODO</code> docstrings on both exchange lookup functions with clear descriptions of what each tool returns and its expected arguments.</li>
+            <li><strong>Configure the Agent (<code>student_challenge/agent.py</code>):</strong>
               <ul>
-                <li><code>TODO 1</code>: Set <code>model="gemini-3.5-flash"</code> (or <code>"gemini-2.5-flash"</code>).</li>
-                <li><code>description</code>: Short summary of the assistant.</li>
-                <li><code>instruction</code>: Add rules to always use tools, handle unknown exchanges, and never invent data.</li>
-                <li><code>TODO 2</code>: Register <code>tools=[get_exchange_details, list_products_by_exchange]</code>.</li>
+                <li>Set the Gemini model for <code>cme_exchange_assistant</code>.</li>
+                <li>Write a concise <code>description</code> and clear <code>instruction</code> rules (always use tools, handle unknown exchanges gracefully, never fabricate data).</li>
+                <li>Register both exchange tools on the agent.</li>
               </ul>
             </li>
-            <li><strong>Run &amp; verify</strong> using the test commands below.</li>
+            <li><strong>Test &amp; Inspect:</strong> Run the test prompts below via <code>adk run</code> and inspect the tool calls in <code>adk web</code>.</li>
           </ol>
-        </div>
-
-        <h2>Starter File 1: <code>student_challenge/tools.py</code></h2>
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">student_challenge/tools.py (Add Docstrings)</span>
-          </div>
-          <pre class="code-content"><code><span class="token-keyword">def</span> <span class="token-function">get_exchange_details</span>(exchange: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
-    <span class="token-todo">"""TODO: Describe what this tool returns &amp; document the `exchange` arg."""</span>
-    exchange = exchange.upper()
-    <span class="token-control">if</span> exchange <span class="token-keyword">not in</span> EXCHANGES:
-        <span class="token-control">return</span> {<span class="token-string">"error"</span>: <span class="token-string">f"Exchange {exchange} not found"</span>}
-    <span class="token-control">return</span> EXCHANGES[exchange]
-
-<span class="token-keyword">def</span> <span class="token-function">list_products_by_exchange</span>(exchange: <span class="token-type">str</span>) -> <span class="token-type">dict</span>:
-    <span class="token-todo">"""TODO: Describe what this tool returns &amp; document the `exchange` arg."""</span>
-    exchange = exchange.upper()
-    <span class="token-control">if</span> exchange <span class="token-keyword">not in</span> PRODUCTS:
-        <span class="token-control">return</span> {<span class="token-string">"error"</span>: <span class="token-string">f"Exchange {exchange} not found"</span>}
-    <span class="token-control">return</span> {<span class="token-string">"exchange"</span>: exchange, <span class="token-string">"products"</span>: PRODUCTS[exchange]}</code></pre>
-        </div>
-
-        <h2>Starter File 2: <code>student_challenge/agent.py</code></h2>
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">student_challenge/agent.py (Complete TODOs)</span>
-          </div>
-          <pre class="code-content"><code><span class="token-variable">root_agent</span> = Agent(
-    name=<span class="token-string">"cme_exchange_assistant"</span>,
-    model=<span class="token-todo">"________________"</span>,            <span class="token-comment"># TODO 1: Set Gemini model</span>
-    description=<span class="token-todo">"TODO: Add description"</span>,
-    instruction=<span class="token-todo">"TODO: Add tool usage, unknown-exchange &amp; no-hallucination rules"</span>,
-    tools=[                               <span class="token-comment"># TODO 2: Register both tools</span>
-    ],
-)</code></pre>
         </div>
 
         <h2>Test Your Challenge Agent</h2>

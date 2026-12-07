@@ -1,9 +1,8 @@
 """
-BigQuery Tools Initialization & Authentication for ADK Agents (Lab 5).
+BigQuery Tools Initialization & Authentication for Lab 5 Hybrid Agent.
 
-Loads environment configuration from the parent workspace .env file,
-provides Google Cloud Authentication, Project detection, and the read-only
-BigQueryToolset instance.
+Carried forward from Lab 4: loads workspace .env, authenticates via ADC,
+and provides a read-only BigQueryToolset for Market Status and Product Support.
 """
 
 import os
@@ -20,10 +19,12 @@ from google.adk.tools.bigquery.config import (
     WriteMode,
 )
 
-# Load parent workspace .env file
-PARENT_ENV = Path(__file__).resolve().parent.parent / ".env"
-if PARENT_ENV.exists():
-    load_dotenv(dotenv_path=PARENT_ENV)
+# Load nearest workspace .env file
+for parent in Path(__file__).resolve().parents:
+    env_file = parent / ".env"
+    if env_file.exists():
+        load_dotenv(dotenv_path=env_file)
+        break
 else:
     load_dotenv()
 
@@ -43,13 +44,12 @@ PROJECT_ID = (
 if not PROJECT_ID:
     raise RuntimeError(
         "Unable to determine Google Cloud project ID.\n"
-        "Set GOOGLE_CLOUD_PROJECT or configure ADC correctly.\n\n"
-        "Example:\n"
-        "gcloud config set project <PROJECT_ID>\n"
-        "gcloud auth application-default login"
+        "Set GOOGLE_CLOUD_PROJECT in .env or run:\n"
+        "  gcloud config set project <PROJECT_ID>\n"
+        "  gcloud auth application-default login"
     )
 
-# ADK Built-In BigQuery Toolset Setup (Read-Only)
+# Read-Only BigQuery Toolset (Defense-in-Depth)
 credentials_config = BigQueryCredentialsConfig(
     credentials=application_default_credentials
 )

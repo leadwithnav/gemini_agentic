@@ -1,12 +1,9 @@
 """
-Lab 5 Student Challenge:
-Hybrid Exchange Support Agent (MCP + BigQuery)
+Lab 5 Student Challenge — Hybrid Exchange Support Agent (MCP + BigQuery, ADK V2)
 
-Goal:
-Connect Google ADK to the Exchange MCP Server for Exchange Information,
-while using BigQuery for Product Information.
-
-Students only need to complete TODO 3 in this file.
+Routes:
+- EXCHANGE_INFO -> Custom Exchange MCP Server (Port 8003) [Complete TODO 6]
+- PRODUCT_INFO  -> BigQuery (`cme_support.exchange_products`) [Pre-configured]
 """
 
 from google.adk import Agent, Workflow, Event, Context
@@ -18,18 +15,15 @@ from .bigquery_tools import (
     bigquery_toolset,
 )
 
-# TODO 3: Import the MCP toolset from .tools after completing TODO 1 and TODO 2 in tools.py
+# TODO 6A: Import exchange_mcp_toolset from .tools after completing TODO 5
 # from .tools import exchange_mcp_toolset
 
 
 # ============================================================
-# 1. SAVE ORIGINAL REQUEST CONTEXT
+# 1. SAVE ORIGINAL REQUEST & BIGQUERY CONTEXT
 # ============================================================
 
-def save_original_request(
-    ctx: Context,
-    node_input: str,
-) -> str:
+def save_original_request(ctx: Context, node_input: str) -> str:
     ctx.state["original_request"] = node_input
     ctx.state["project_id"] = PROJECT_ID
     ctx.state["dataset_id"] = DATASET_ID
@@ -48,19 +42,13 @@ Classify the incoming CME support request into exactly ONE category.
 
 EXCHANGE_INFO
 Use when the request is about:
-- exchange names
-- exchange locations
-- exchange descriptions
-- general exchange metadata (CME, CBOT, NYMEX, COMEX)
+- exchange names, locations, descriptions, or listing all CME exchanges (CME, CBOT, NYMEX, COMEX)
 
 PRODUCT_INFO
 Use when the request is about:
-- products available on an exchange
-- contract specifications
-- list of trading products
+- which products/futures trade on an exchange
 
 Return ONLY one of:
-
 EXCHANGE_INFO
 PRODUCT_INFO
 """,
@@ -74,76 +62,75 @@ PRODUCT_INFO
 
 def route_request(node_input: str) -> Event:
     category = node_input.strip().upper()
-
-    allowed_routes = {
-        "EXCHANGE_INFO",
-        "PRODUCT_INFO",
-    }
+    allowed_routes = {"EXCHANGE_INFO", "PRODUCT_INFO"}
 
     if category not in allowed_routes:
         raise ValueError(f"Unexpected classifier output: {category}")
 
-    return Event(
-        name=category,
-        body={"category": category},
-    )
+    return Event(route=[category])
 
 
 # ============================================================
-# 4. EXCHANGE INFORMATION AGENT (MCP INTEGRATION)
+# 4A. EXCHANGE INFORMATION AGENT (YOUR MCP SERVER)
 # ============================================================
-
-# TODO 3:
-# Register the MCP Toolset with the Exchange Information Agent.
-# Pass the toolset created in tools.py inside the tools list.
 
 exchange_info_agent = Agent(
     name="exchange_info_agent",
     model=MODEL,
     instruction="""
 You are an expert on CME Group exchanges (CME, CBOT, NYMEX, COMEX).
-Answer questions about exchange names, locations, descriptions, and metadata.
-Use exchange tools to query exchange details.
+
+ORIGINAL USER REQUEST:
+{original_request}
+
+Use your MCP tools (`get_exchange_details` and `list_all_exchanges`) to answer
+questions about exchange names, locations, and descriptions.
+Never invent exchange details not returned by the MCP Server.
 """,
     tools=[
-        # TODO 3: Register exchange_mcp_toolset here
+        # TODO 6B: Register exchange_mcp_toolset here
     ],
 )
 
 
 # ============================================================
-# 5. PRODUCT INFORMATION AGENT (BIGQUERY INTEGRATION)
+# 4B. PRODUCT INFORMATION AGENT (BIGQUERY - PRE-CONFIGURED)
 # ============================================================
 
-# BigQuery path is fully configured and completed. Do NOT modify!
 product_info_agent = Agent(
     name="product_info_agent",
     model=MODEL,
-    instruction=f"""
-You are a CME product support specialist.
-Answer user questions using BigQuery tools against table `{DATASET_ID}.exchange_products`.
+    instruction="""
+You are a CME product catalog specialist.
+
+ORIGINAL USER REQUEST:
+{original_request}
+
+Google Cloud Project: {project_id}
+BigQuery Dataset: {dataset_id}
+
+Query ONLY `{project_id}.{dataset_id}.exchange_products` using SELECT only.
+Return the matching exchange and product symbols/names from BigQuery.
+Never invent data not returned by BigQuery.
 """,
     tools=[bigquery_toolset],
 )
 
 
 # ============================================================
-# 6. ROOT WORKFLOW
+# 5. ROOT WORKFLOW (ADK V2)
 # ============================================================
 
-root_agent = (
-    Workflow(name="cme_hybrid_support_workflow")
-    .set_start(save_original_request)
-    .then(request_classifier)
-    .then(route_request)
-)
-
-root_agent.branch(
-    on="EXCHANGE_INFO",
-    target=exchange_info_agent,
-)
-
-root_agent.branch(
-    on="PRODUCT_INFO",
-    target=product_info_agent,
+root_agent = Workflow(
+    name="cme_hybrid_exchange_workflow",
+    edges=[
+        ("START", save_original_request, request_classifier, route_request),
+        (
+            route_request,
+            {
+                "EXCHANGE_INFO": exchange_info_agent,
+                "PRODUCT_INFO": product_info_agent,
+            },
+        ),
+    ],
 )
