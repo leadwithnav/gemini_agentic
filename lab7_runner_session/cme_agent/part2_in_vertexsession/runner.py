@@ -12,7 +12,7 @@ load_dotenv()
 # VERTEX AI SESSION SERVICE
 # ------------------------------------------------------------
 
-AGENT_ENGINE_ID = 2417269166839955456
+AGENT_ENGINE_ID = 3020575595047157760
 LOCATION = "us-central1"
 PROJECT_ID="instructor-02"
 
@@ -43,14 +43,14 @@ async def main():
         role="user",
         parts=[
             types.Part(
-                text="What is market status of NQ?"
+                text="what is the status now?"
             )
         ],
     )
 
     async for event in runner.run_async(
         user_id="alice",
-        session_id=session.id,
+        session_id="8648801929155051520",
         new_message=message,
     ):
 

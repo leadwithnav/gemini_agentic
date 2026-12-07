@@ -12,7 +12,7 @@ client = vertexai.Client(
 
 agent_engine = client.agent_engines.create(
     config={
-        "display_name": "CME Support Session Store"
+        "display_name": "New CME Support Agent"
     }
 )
 

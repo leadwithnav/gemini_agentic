@@ -23,7 +23,7 @@ from google.adk.tools.mcp_tool import (
 # http://127.0.0.1:8002/mcp
 
 mcp_connection_params = StreamableHTTPConnectionParams(
-    url=____________________________________
+    url="Add URL Here"
 )
 
 
@@ -36,5 +36,5 @@ mcp_connection_params = StreamableHTTPConnectionParams(
 # connection parameters defined above.
 
 exchange_mcp_toolset = McpToolset(
-    connection_params=____________________________________
+    connection_params= "add connection params"
 )

@@ -29,7 +29,7 @@ async def main():
         role="user",
         parts=[
             types.Part(
-                text="What is the contract size of NQ?"
+                text="is it the same contract size?"
             )
         ],
     )

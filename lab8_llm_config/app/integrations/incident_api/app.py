@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 try:
-    from incident_api.data import INCIDENTS
+    from lab8_llm_config.app.integrations.incident_api.data import INCIDENTS
 except ImportError:
     from .data import INCIDENTS
 
