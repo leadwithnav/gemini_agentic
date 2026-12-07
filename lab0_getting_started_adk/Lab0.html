@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 0: Getting Started with Google ADK</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. CSS DESIGN TOKENS & RESPONSIVE THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131b2e;
+      --bg-card: #19243b;
+      --bg-card-hover: #22304e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #a78bfa;
+      --accent-blue: #3b82f6;
+      --accent-blue-light: #60a5fa;
+      --accent-green: #10b981;
+      --accent-green-light: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --border-color: #263554;
+      --code-bg: #070a12;
+      --sidebar-width: 315px;
+      --header-height: 70px;
+      --footer-height: 65px;
+      --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 25px rgba(59, 130, 246, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-purple: #7c3aed;
+      --accent-purple-light: #8b5cf6;
+      --accent-blue: #2563eb;
+      --accent-blue-light: #3b82f6;
+      --accent-green: #059669;
+      --accent-green-light: #10b981;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --accent-cyan: #0891b2;
+      --border-color: #e2e8f0;
+      --code-bg: #0f172a;
+      --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.08);
+      --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.15);
+    }
+
+    /* ==========================================================================
+       2. BASE & LAYOUT ARCHITECTURE
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      height: var(--header-height);
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .progress-bar-container {
+      width: 180px;
+      height: 8px;
+      background-color: var(--bg-primary);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-percent-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-blue-light);
+      min-width: 42px;
+    }
+
+    .theme-toggle {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: var(--transition-smooth);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue-light);
+    }
+
+    /* Main Content Wrapper */
+    .main-wrapper {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      margin-top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 1.25rem 0.75rem;
+    }
+
+    .sidebar-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 0.75rem 0.75rem 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 0.75rem;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .step-item:hover {
+      background-color: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .step-item.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.12));
+      color: var(--accent-blue-light);
+      border-color: rgba(59, 130, 246, 0.35);
+      font-weight: 600;
+    }
+
+    .step-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-number {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    .step-item.completed .step-number {
+      background-color: var(--accent-green);
+      color: #ffffff;
+      border-color: var(--accent-green);
+    }
+
+    /* Main Scrollable Content Area */
+    .content-area {
+      overflow-y: auto;
+      padding: 2.25rem 3rem 6rem 3rem;
+      background-color: var(--bg-primary);
+      position: relative;
+    }
+
+    .content-panel {
+      display: none;
+      max-width: 960px;
+      margin: 0 auto;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .content-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+      line-height: 1.25;
+    }
+
+    p.subtitle {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.75rem;
+    }
+
+    h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 1.75rem 0 1rem 0;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.4rem;
+    }
+
+    h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 1.25rem 0 0.65rem 0;
+    }
+
+    p {
+      margin-bottom: 1.1rem;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    ul, ol {
+      margin-bottom: 1.25rem;
+      padding-left: 1.5rem;
+      color: var(--text-secondary);
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.12rem 0.4rem;
+      border-radius: 4px;
+      color: var(--accent-cyan);
+    }
+
+    /* Callout Cards */
+    .callout {
+      border-radius: 12px;
+      padding: 1.15rem 1.35rem;
+      margin: 1.35rem 0;
+      border: 1px solid transparent;
+      background-color: var(--bg-secondary);
+    }
+
+    .callout-purple {
+      border-color: rgba(139, 92, 246, 0.4);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(11, 15, 25, 0.4));
+    }
+
+    .callout-blue {
+      border-color: rgba(59, 130, 246, 0.4);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(11, 15, 25, 0.4));
+    }
+
+    .callout-green {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(11, 15, 25, 0.4));
+    }
+
+    .callout-amber {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(11, 15, 25, 0.4));
+    }
+
+    .callout-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .callout-purple .callout-title { color: var(--accent-purple-light); }
+    .callout-blue .callout-title   { color: var(--accent-blue-light); }
+    .callout-green .callout-title  { color: var(--accent-green-light); }
+    .callout-amber .callout-title  { color: var(--accent-amber); }
+
+    .callout-content {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+    }
+
+    /* Feature Grid Cards */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.1rem;
+      margin: 1.4rem 0;
+    }
+
+    .feature-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      transition: var(--transition-smooth);
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-2px);
+    }
+
+    .feature-card-icon {
+      font-size: 1.65rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .feature-card-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .feature-card-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Info Tables */
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0 1.5rem 0;
+      background-color: var(--bg-card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .info-table th, .info-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .info-table th {
+      background-color: var(--code-bg);
+      color: var(--accent-cyan);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+    }
+
+    .info-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* OS Switcher Tabs */
+    .os-tab-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.5rem;
+    }
+
+    .os-tab-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .os-tab-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-card-hover);
+    }
+
+    .os-tab-btn.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    .os-content {
+      display: none;
+    }
+
+    .os-content.active {
+      display: block;
+    }
+
+    /* Code Block & Syntax Highlighting */
+    .code-block-container {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1.15rem 0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-card);
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .code-lang-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .copy-btn {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.25rem 0.65rem;
+      font-size: 0.725rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .copy-btn:hover {
+      background-color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    pre.code-content {
+      padding: 1.15rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: #d4d4d4;
+      background-color: var(--code-bg);
+    }
+
+    .token-keyword   { color: #569cd6; font-weight: 600; }
+    .token-control   { color: #c586c0; font-weight: 600; }
+    .token-string    { color: #ce9178; }
+    .token-function  { color: #dcdcaa; }
+    .token-type      { color: #4ec9b0; }
+    .token-variable  { color: #9cdcfe; }
+    .token-number    { color: #b5cea8; }
+    .token-comment   { color: #6a9955; font-style: italic; }
+    .token-prompt    { color: #808080; user-select: none; }
+
+    /* Diagram Box */
+    .diagram-box {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.35rem;
+      margin: 1.25rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      color: var(--accent-cyan);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    /* Prompt Box */
+    .prompt-card {
+      background-color: var(--bg-secondary);
+      border: 1px dashed var(--accent-blue);
+      border-radius: 10px;
+      padding: 0.95rem 1.2rem;
+      margin: 0.85rem 0;
+    }
+
+    .prompt-header {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-blue-light);
+      margin-bottom: 0.3rem;
+    }
+
+    .prompt-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    /* Task Checklist */
+    .task-checklist {
+      list-style: none;
+      padding: 0;
+      margin: 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .task-checkbox-container {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.9rem 1.15rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container:hover {
+      border-color: var(--accent-blue);
+      background-color: var(--bg-card-hover);
+    }
+
+    .custom-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      flex-shrink: 0;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container.checked .custom-checkbox {
+      background-color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .check-mark {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .task-checkbox-container.checked .check-mark {
+      opacity: 1;
+    }
+
+    .task-content {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-label {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+    }
+
+    .task-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+
+    /* Quiz Assessment Section */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.4rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .quiz-question {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.03rem;
+      color: var(--text-primary);
+      margin-bottom: 0.9rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .quiz-option {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.72rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .quiz-option:hover {
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .quiz-option.correct {
+      background-color: rgba(16, 185, 129, 0.15);
+      border-color: var(--accent-green);
+      color: var(--accent-green-light);
+      font-weight: 600;
+    }
+
+    .quiz-option.incorrect {
+      background-color: rgba(239, 68, 68, 0.15);
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    /* Certificate Section */
+    .cert-canvas-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-top: 1.5rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .cert-input {
+      width: 100%;
+      max-width: 420px;
+      padding: 0.75rem 1.25rem;
+      background-color: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      transition: var(--transition-smooth);
+    }
+
+    .cert-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .cert-actions {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .btn-cert {
+      padding: 0.65rem 1.35rem;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      border: none;
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      color: #ffffff;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .btn-download:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-share {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-share:hover {
+      border-color: var(--accent-blue);
+    }
+
+    #certCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      box-shadow: var(--shadow-subtle);
+    }
+
+    /* Sticky Footer Navigation */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: var(--sidebar-width);
+      right: 0;
+      height: var(--footer-height);
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      z-index: 90;
+    }
+
+    .btn-nav {
+      padding: 0.55rem 1.25rem;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    .btn-nav:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue-light);
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      color: #ffffff;
+      border: none;
+    }
+
+    .btn-next:hover:not(:disabled) {
+      opacity: 0.9;
+      color: #ffffff;
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .footer-copyright {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-logo">L0</div>
+      <div class="brand-text">
+        <div class="brand-title">Lab 0: Getting Started with Google ADK</div>
+        <div class="brand-subtitle">Environment Setup, Authentication & Your First Gemini Agent</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <span class="progress-percent-badge" id="progressPercent">0%</span>
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="themeIcon">🌙</span> Theme
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Wrapper Grid -->
+  <div class="main-wrapper">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-heading">Lab 0 Modules</div>
+      <ul class="step-list" id="stepsList">
+        <li class="step-item active" onclick="goToStep(0)">
+          <span class="step-number">0</span>
+          <span class="step-title">Welcome & ADK Overview</span>
+        </li>
+        <li class="step-item" onclick="goToStep(1)">
+          <span class="step-number">1</span>
+          <span class="step-title">Python & ADK Installation</span>
+        </li>
+        <li class="step-item" onclick="goToStep(2)">
+          <span class="step-number">2</span>
+          <span class="step-title">Google Cloud Auth</span>
+        </li>
+        <li class="step-item" onclick="goToStep(3)">
+          <span class="step-number">3</span>
+          <span class="step-title">Create Agent (adk create)</span>
+        </li>
+        <li class="step-item" onclick="goToStep(4)">
+          <span class="step-number">4</span>
+          <span class="step-title">Run with ADK CLI & Web UI</span>
+        </li>
+        <li class="step-item" onclick="goToStep(5)">
+          <span class="step-number">5</span>
+          <span class="step-title">Knowledge Assessment</span>
+        </li>
+        <li class="step-item" onclick="goToStep(6)">
+          <span class="step-number">6</span>
+          <span class="step-title">Lab Certificate</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+
+      <!-- STEP 0: WELCOME & ADK OVERVIEW -->
+      <section class="content-panel active" id="panel-0">
+        <h1>Lab 0: Getting Started with Google ADK</h1>
+        <p class="subtitle">Set up your Python environment, authenticate with Google Cloud, and launch your very first Gemini agent using the Google Agent Development Kit (ADK).</p>
+
+        <div class="callout callout-blue">
+          <div class="callout-title">🚀 What is Google ADK?</div>
+          <div class="callout-content">
+            <strong>Google Agent Development Kit (ADK)</strong> is an open-source, code-first Python framework for building, testing, evaluating, and deploying production AI agents powered by Gemini.<br>
+            It treats agent engineering like software engineering—giving you modular agents, custom Python tools, multi-agent workflows, lifecycle callbacks, built-in CLI tools, and a visual Developer Web UI out of the box.
+          </div>
+        </div>
+
+        <h2>Core Building Blocks You Will Master</h2>
+        <div class="grid-cards">
+          <div class="feature-card">
+            <div class="feature-card-icon">🤖</div>
+            <div class="feature-card-title">Agents & Models</div>
+            <div class="feature-card-desc">Define intelligent agents using <code>google.adk.agents.Agent</code> paired with Gemini models and clear system instructions.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card-icon">🔧</div>
+            <div class="feature-card-title">Tools & Integrations</div>
+            <div class="feature-card-desc">Extend agents with Python functions, BigQuery, MCP servers, and Vertex AI Search / RAG grounding (covered in Labs 1–9).</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card-icon">🖥️</div>
+            <div class="feature-card-title">ADK CLI & Web UI</div>
+            <div class="feature-card-desc">Test locally in seconds with <code>adk run</code> in your terminal or inspect live traces and state in <code>adk web</code>.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-card-icon">☁️</div>
+            <div class="feature-card-title">Cloud Deployment</div>
+            <div class="feature-card-desc">Move cleanly from local prototypes in Lab 0 to production Cloud Run & Agent Engine deployments in later labs.</div>
+          </div>
+        </div>
+
+        <h2>Prerequisites</h2>
+        <ul>
+          <li><strong>Python 3.10+</strong> installed and accessible from your terminal (<code>python --version</code> or <code>python3 --version</code>).</li>
+          <li><strong>Google Cloud CLI (<code>gcloud</code>)</strong> installed, plus access to a Google Cloud Project with Vertex AI enabled (or a Gemini API key from Google AI Studio).</li>
+          <li><strong>Code Editor</strong> such as VS Code or Antigravity IDE with terminal access.</li>
+        </ul>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t0_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Review Lab 0 Objectives & Prerequisites</span>
+              <span class="task-desc">Confirm Python 3.10+ and Google Cloud CLI are ready on your machine.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 1: PYTHON & ADK INSTALLATION -->
+      <section class="content-panel" id="panel-1">
+        <h1>Step 1: Python Virtual Environment & ADK Installation</h1>
+        <p class="subtitle">Create an isolated virtual environment inside <code>lab0_getting_started_adk</code> and install Google ADK.</p>
+
+        <h2>Dependencies (<code>requirements.txt</code>)</h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">lab0_getting_started_adk/requirements.txt</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code>google-adk>=2.8.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0</code></pre>
+        </div>
+
+        <h2>Create Virtual Environment & Install Packages</h2>
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Git Bash</button>
+        </div>
+
+        <div class="os-content active" data-os="mac">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">macOS Terminal (zsh/bash)</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># 1. Navigate to the Lab 0 folder</span>
+<span class="token-prompt">$</span> cd lab0_getting_started_adk
+
+<span class="token-comment"># 2. Create and activate a virtual environment</span>
+<span class="token-prompt">$</span> python3 -m venv venv
+<span class="token-prompt">$</span> source venv/bin/activate
+
+<span class="token-comment"># 3. Install Google ADK and required packages</span>
+<span class="token-prompt">$</span> pip install --upgrade pip
+<span class="token-prompt">$</span> pip install -r requirements.txt
+
+<span class="token-comment"># 4. Verify ADK CLI installation</span>
+<span class="token-prompt">$</span> adk --version</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Windows PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># 1. Navigate to the Lab 0 folder</span>
+<span class="token-prompt">PS></span> cd lab0_getting_started_adk
+
+<span class="token-comment"># 2. Create and activate a virtual environment</span>
+<span class="token-prompt">PS></span> python -m venv venv
+<span class="token-prompt">PS></span> .\venv\Scripts\Activate.ps1
+
+<span class="token-comment"># 3. Install Google ADK and required packages</span>
+<span class="token-prompt">PS></span> python -m pip install --upgrade pip
+<span class="token-prompt">PS></span> pip install -r requirements.txt
+
+<span class="token-comment"># 4. Verify ADK CLI installation</span>
+<span class="token-prompt">PS></span> adk --version</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="bash">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Linux / Git Bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># 1. Navigate to the Lab 0 folder</span>
+<span class="token-prompt">$</span> cd lab0_getting_started_adk
+
+<span class="token-comment"># 2. Create and activate a virtual environment</span>
+<span class="token-prompt">$</span> python3 -m venv venv
+<span class="token-prompt">$</span> source venv/bin/activate
+
+<span class="token-comment"># 3. Install Google ADK and required packages</span>
+<span class="token-prompt">$</span> pip install --upgrade pip
+<span class="token-prompt">$</span> pip install -r requirements.txt
+
+<span class="token-comment"># 4. Verify ADK CLI installation</span>
+<span class="token-prompt">$</span> adk --version</code></pre>
+          </div>
+        </div>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">⚡ Windows PowerShell Execution Policy Tip</div>
+          <div class="callout-content">
+            If PowerShell blocks <code>Activate.ps1</code>, run this once in PowerShell to allow local scripts for your user:<br>
+            <code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code>
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t1_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Create venv, install packages, and verify <code>adk --version</code></span>
+              <span class="task-desc">Confirm the <code>adk</code> CLI prints version 2.8.0 or higher.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 2: GOOGLE CLOUD AUTHENTICATION -->
+      <section class="content-panel" id="panel-2">
+        <h1>Step 2: Google Cloud Authentication &amp; API Setup</h1>
+        <p class="subtitle">Authenticate Google Cloud CLI credentials and enable Vertex AI so <code>adk create</code> and Gemini models work seamlessly.</p>
+
+        <h2>1. Authenticate with Google Cloud CLI</h2>
+        <div class="callout callout-purple">
+          <div class="callout-title">🔑 Why Two <code>gcloud auth</code> Commands?</div>
+          <div class="callout-content">
+            <strong><code>gcloud auth login</code></strong> authenticates your interactive CLI commands (such as enabling APIs or setting the active project).<br>
+            <strong><code>gcloud auth application-default login</code></strong> creates local Application Default Credentials (ADC) that Python libraries like <code>google-adk</code> and <code>google-genai</code> use automatically to call Vertex AI.
+          </div>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">Google Cloud CLI Authentication &amp; API Enablement</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-comment"># 1. Sign in to gcloud CLI</span>
+<span class="token-prompt">$</span> gcloud auth login
+
+<span class="token-comment"># 2. Set up Application Default Credentials (ADC) for Python / ADK</span>
+<span class="token-prompt">$</span> gcloud auth application-default login
+
+<span class="token-comment"># 3. Set your active Google Cloud project (replace with your Project ID)</span>
+<span class="token-prompt">$</span> gcloud config set project YOUR_PROJECT_ID
+
+<span class="token-comment"># 4. Enable the Vertex AI API</span>
+<span class="token-prompt">$</span> gcloud services enable aiplatform.googleapis.com</code></pre>
+        </div>
+
+        <div class="callout callout-blue">
+          <div class="callout-title">💡 Automatic Detection in Step 3</div>
+          <div class="callout-content">
+            Setting your default project with <code>gcloud config set project</code> lets <code>adk create my_first_agent</code> detect your GCP project automatically and generate <code>my_first_agent/.env</code> for you in the next step!
+          </div>
+        </div>
+
+        <div class="callout callout-green">
+          <div class="callout-title">🔒 Security Best Practice</div>
+          <div class="callout-content">
+            Never commit your <code>.env</code> file or API keys to Git! Notice that <code>adk create</code> automatically generates a <code>.gitignore</code> excluding <code>.env</code> and <code>.adk/</code>.
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Authenticate GCP &amp; enable Vertex AI API</span>
+              <span class="task-desc">Run both <code>gcloud auth</code> commands, set your active project, and enable <code>aiplatform.googleapis.com</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 3: CREATE YOUR FIRST AGENT WITH ADK CREATE -->
+      <section class="content-panel" id="panel-3">
+        <h1>Step 3: Create Your First Agent with <code>adk create</code></h1>
+        <p class="subtitle">Use the built-in ADK CLI scaffolding wizard to generate <code>my_first_agent</code> and explore its generated files.</p>
+
+        <h2>1. Run <code>adk create my_first_agent</code></h2>
+        <p>From inside <code>lab0_getting_started_adk/</code> (with your virtual environment activated), run the ADK CLI generator:</p>
+
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Git Bash</button>
+        </div>
+
+        <div class="os-content active" data-os="mac">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">macOS Terminal</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Launch interactive agent scaffolding wizard</span>
+<span class="token-prompt">$</span> adk create my_first_agent</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Windows PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Launch interactive agent scaffolding wizard</span>
+<span class="token-prompt">PS></span> adk create my_first_agent</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="bash">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Linux / Git Bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Launch interactive agent scaffolding wizard</span>
+<span class="token-prompt">$</span> adk create my_first_agent</code></pre>
+          </div>
+        </div>
+
+        <h3>Interactive Wizard Prompts</h3>
+        <p>Follow the CLI prompts as shown below:</p>
+        <ol>
+          <li><strong>Choose a model for the root agent:</strong> Select option <code>1. gemini-3.5-flash</code> (default Gemini Flash model) or choose option <code>2</code> to fill in another model later.</li>
+          <li><strong>Choose a backend:</strong> Select <code>2. Vertex AI</code>, confirm your <strong>Google Cloud project ID</strong>, and when prompted for <strong>Enter Google Cloud region</strong>, type <strong><code>global</code></strong> (do <em>not</em> leave the default <code>us-central1</code>!). <em>(Alternatively, select <code>1. Google AI</code> if using an AI Studio API key.)</em></li>
+        </ol>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">⚠️ Important: Set Region to <code>global</code></div>
+          <div class="callout-content">
+            <code>adk create</code> defaults the region prompt to <code>us-central1</code>, which causes a <strong><code>404 NOT_FOUND</code></strong> error for <code>gemini-3.5-flash</code>.<br>
+            Make sure you enter <strong><code>global</code></strong> during the wizard (or update <code>GOOGLE_CLOUD_LOCATION=global</code> in <code>my_first_agent/.env</code>). Alternatively, switch <code>model</code> in <code>agent.py</code> to <code>gemini-2.5-flash</code> if you must use <code>us-central1</code>.
+          </div>
+        </div>
+
+        <div class="callout callout-blue">
+          <div class="callout-title">⚡ Non-Interactive Shortcut</div>
+          <div class="callout-content">
+            You can also pass flags directly to skip the interactive prompts:<br>
+            <code>adk create my_first_agent --model gemini-3.5-flash --project YOUR_PROJECT_ID --region global</code>
+          </div>
+        </div>
+
+        <h2>2. Generated Folder Layout</h2>
+        <div class="diagram-box">lab0_getting_started_adk/
+├── requirements.txt        # Python dependencies (google-adk, google-genai, python-dotenv)
+├── Lab0.html               # This interactive lab guide
+└── my_first_agent/         # Created automatically by `adk create my_first_agent`
+    ├── .env                # Backend & GCP project credentials
+    ├── .gitignore          # Automatically ignores `.env` and `.adk/`
+    ├── __init__.py         # Exposes `agent` module to ADK CLI
+    └── agent.py            # Defines `root_agent = Agent(...)`</div>
+
+        <div class="callout callout-purple">
+          <div class="callout-title">💡 Convention Over Configuration: <code>root_agent</code></div>
+          <div class="callout-content">
+            When you run <code>adk run my_first_agent</code> or <code>adk web</code>, ADK imports <code>my_first_agent</code> as a Python package and looks specifically for a variable named <strong><code>root_agent</code></strong> inside <code>agent.py</code>.
+          </div>
+        </div>
+
+        <h2>3. Inspect the Generated Files</h2>
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">Python: my_first_agent/__init__.py</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> . <span class="token-keyword">import</span> agent</code></pre>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">Python: my_first_agent/agent.py (Generated Template)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-keyword">from</span> google.adk.agents.llm_agent <span class="token-keyword">import</span> Agent
+
+<span class="token-variable">root_agent</span> = Agent(
+    model=<span class="token-string">'gemini-3.5-flash'</span>,
+    name=<span class="token-string">'root_agent'</span>,
+    description=<span class="token-string">'A helpful assistant for user questions.'</span>,
+    instruction=<span class="token-string">'Answer user questions to the best of your knowledge'</span>,
+)</code></pre>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header">
+            <span class="code-lang-badge">my_first_agent/.env (Verify Vertex AI Settings)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content"><code><span class="token-comment"># Ensure Vertex AI &amp; your GCP Project ID are configured in my_first_agent/.env</span>
+GOOGLE_GENAI_USE_VERTEXAI=TRUE
+GOOGLE_CLOUD_PROJECT=your_project_id
+GOOGLE_CLOUD_LOCATION=global</code></pre>
+        </div>
+
+        <h2>4. Key Agent Parameters Explained</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>name</code></td>
+              <td>Unique Python-identifier name for the agent (no spaces; used in logs, traces, and multi-agent routing).</td>
+            </tr>
+            <tr>
+              <td><code>model</code></td>
+              <td>The Gemini model powering reasoning and generation (e.g., <code>gemini-3.5-flash</code> for fast, cost-effective agent turns).</td>
+            </tr>
+            <tr>
+              <td><code>description</code></td>
+              <td>Short summary of what the agent does—essential later when supervisor agents delegate to sub-agents.</td>
+            </tr>
+            <tr>
+              <td><code>instruction</code></td>
+              <td>System prompt defining persona, responsibilities, boundaries, and output style. Try customizing this!</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Create <code>my_first_agent</code> via <code>adk create my_first_agent</code></span>
+              <span class="task-desc">Verify <code>__init__.py</code>, <code>agent.py</code>, <code>.env</code>, and <code>.gitignore</code> were created inside <code>my_first_agent/</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: RUN WITH ADK CLI & WEB UI -->
+      <section class="content-panel" id="panel-4">
+        <h1>Step 4: Run &amp; Test with ADK CLI and Web UI</h1>
+        <p class="subtitle">Launch <code>my_first_agent</code> in both terminal mode and the interactive ADK Developer Web UI.</p>
+
+        <h2>1. Run from the Terminal (<code>adk run</code> &amp; <code>adk web</code>)</h2>
+        <p>Make sure your virtual environment is active and your terminal is inside the parent <code>lab0_getting_started_adk</code> folder.</p>
+
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="mac" onclick="switchOsTab('mac')">🍎 macOS</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+          <button class="os-tab-btn" data-os="bash" onclick="switchOsTab('bash')">🐧 Linux / Git Bash</button>
+        </div>
+
+        <div class="os-content active" data-os="mac">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">macOS Terminal</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Option A: Single-turn CLI test</span>
+<span class="token-prompt">$</span> adk run my_first_agent "Hello! Confirm my ADK setup works and explain what an agent is in 3 bullets."
+
+<span class="token-comment"># Option B: Interactive terminal chat (type 'exit' to quit)</span>
+<span class="token-prompt">$</span> adk run my_first_agent
+
+<span class="token-comment"># Option C: Launch the ADK Developer Web UI (http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Windows PowerShell</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Option A: Single-turn CLI test</span>
+<span class="token-prompt">PS></span> adk run my_first_agent "Hello! Confirm my ADK setup works and explain what an agent is in 3 bullets."
+
+<span class="token-comment"># Option B: Interactive terminal chat (type 'exit' to quit)</span>
+<span class="token-prompt">PS></span> adk run my_first_agent
+
+<span class="token-comment"># Option C: Launch the ADK Developer Web UI (http://127.0.0.1:8000)</span>
+<span class="token-prompt">PS></span> adk web</code></pre>
+          </div>
+        </div>
+
+        <div class="os-content" data-os="bash">
+          <div class="code-block-container">
+            <div class="code-header">
+              <span class="code-lang-badge">Linux / Git Bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+            <pre class="code-content"><code><span class="token-comment"># Option A: Single-turn CLI test</span>
+<span class="token-prompt">$</span> adk run my_first_agent "Hello! Confirm my ADK setup works and explain what an agent is in 3 bullets."
+
+<span class="token-comment"># Option B: Interactive terminal chat (type 'exit' to quit)</span>
+<span class="token-prompt">$</span> adk run my_first_agent
+
+<span class="token-comment"># Option C: Launch the ADK Developer Web UI (http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+          </div>
+        </div>
+
+        <div class="callout callout-blue">
+          <div class="callout-title">🌐 Exploring the ADK Developer Web UI</div>
+          <div class="callout-content">
+            Open <strong>http://127.0.0.1:8000</strong> in your browser, select <code>my_first_agent</code> from the top-left dropdown, and send a message.<br>
+            Notice the side panels for <strong>Events</strong>, <strong>Trace</strong>, and <strong>State</strong>—these become invaluable for debugging tool calls, latency, and multi-agent routing in upcoming labs!
+          </div>
+        </div>
+
+        <h2>2. Verification Test Prompts</h2>
+        <div class="prompt-card">
+          <div class="prompt-header">Test Prompt 1 — Connectivity Check</div>
+          <div class="prompt-text">Hello! Confirm that my Google ADK environment is working and welcome me to the workshop.</div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-header">Test Prompt 2 — Core Concepts Check</div>
+          <div class="prompt-text">What are the core differences between a plain LLM call and an ADK agent with tools?</div>
+        </div>
+
+        <div class="prompt-card">
+          <div class="prompt-header">Test Prompt 3 — Multi-Turn Session Memory Check</div>
+          <div class="prompt-text">My name is Alex and I'm building enterprise financial support agents. (Follow-up: What is my name and what am I building?)</div>
+        </div>
+
+        <h2>3. Quick Troubleshooting Guide</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Symptom / Error</th>
+              <th>Likely Cause &amp; Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>adk: command not found</code></td>
+              <td>Virtual environment is not activated. Run <code>source venv/bin/activate</code> (macOS/Linux) or <code>.\venv\Scripts\Activate.ps1</code> (PowerShell).</td>
+            </tr>
+            <tr>
+              <td><code>DefaultCredentialsError</code></td>
+              <td>Application Default Credentials are missing. Run <code>gcloud auth application-default login</code>.</td>
+            </tr>
+            <tr>
+              <td><code>404 NOT_FOUND</code> (Publisher model not found)</td>
+              <td><code>gemini-3.5-flash</code> requires <code>GOOGLE_CLOUD_LOCATION=global</code> in <code>my_first_agent/.env</code> (not <code>us-central1</code>). Update the region to <code>global</code>, or change <code>model</code> in <code>agent.py</code> to <code>gemini-2.5-flash</code>.</td>
+            </tr>
+            <tr>
+              <td><code>PermissionDenied</code> / Vertex AI 403</td>
+              <td>Check that <code>GOOGLE_CLOUD_PROJECT</code> in <code>my_first_agent/.env</code> matches your project and run <code>gcloud services enable aiplatform.googleapis.com</code>.</td>
+            </tr>
+            <tr>
+              <td>No agents shown in <code>adk web</code> dropdown</td>
+              <td>Run <code>adk web</code> from the <strong>parent directory</strong> (<code>lab0_getting_started_adk/</code>), not from inside <code>my_first_agent/</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t4_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Verify <code>my_first_agent</code> via <code>adk run</code> and <code>adk web</code></span>
+              <span class="task-desc">Confirm Gemini responds cleanly in both the terminal and browser Web UI.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 5: KNOWLEDGE ASSESSMENT -->
+      <section class="content-panel" id="panel-5">
+        <h1>Step 5: Knowledge Assessment</h1>
+        <p class="subtitle">Check your understanding of Google ADK setup, <code>adk create</code>, authentication, and CLI workflows before moving to Lab 1.</p>
+
+        <div class="quiz-card">
+          <div class="quiz-question">1. What variable name must your agent module expose in <code>agent.py</code> so the ADK CLI can discover it automatically?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) main_bot</div>
+            <div class="quiz-option" data-correct="true">B) root_agent</div>
+            <div class="quiz-option" data-correct="false">C) gemini_client</div>
+            <div class="quiz-option" data-correct="false">D) adk_runner</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">2. Why do we run <code>gcloud auth application-default login</code> in addition to <code>gcloud auth login</code>?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) It installs Python packages from PyPI automatically</div>
+            <div class="quiz-option" data-correct="false">B) It opens the ADK Web UI on port 8000</div>
+            <div class="quiz-option" data-correct="true">C) It creates local Application Default Credentials (ADC) used by Python SDKs like google-adk and google-genai to authenticate with Vertex AI</div>
+            <div class="quiz-option" data-correct="false">D) It deletes cached session databases</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">3. From which directory should you run <code>adk web</code> so that <code>my_first_agent</code> appears in the agent selector dropdown?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true">A) The parent directory containing the <code>my_first_agent/</code> folder (<code>lab0_getting_started_adk/</code>)</div>
+            <div class="quiz-option" data-correct="false">B) Inside <code>venv/Scripts/</code></div>
+            <div class="quiz-option" data-correct="false">C) Inside <code>my_first_agent/__pycache__/</code></div>
+            <div class="quiz-option" data-correct="false">D) Your operating system root directory (<code>C:\</code> or <code>/</code>)</div>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">4. Which files are generated automatically when you run <code>adk create my_first_agent</code>?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="false">A) Only a single <code>README.md</code> file</div>
+            <div class="quiz-option" data-correct="true">B) <code>__init__.py</code>, <code>agent.py</code>, <code>.env</code>, and <code>.gitignore</code> inside <code>my_first_agent/</code></div>
+            <div class="quiz-option" data-correct="false">C) A compiled Docker container image</div>
+            <div class="quiz-option" data-correct="false">D) A BigQuery dataset and SQL schema</div>
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t5_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Complete Knowledge Assessment</span>
+              <span class="task-desc">Select the correct answers for all 4 onboarding questions.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 6: CERTIFICATE -->
+      <section class="content-panel" id="panel-6">
+        <h1>Step 6: Lab Completion Certificate</h1>
+        <p class="subtitle">Congratulations! Your Google ADK environment is verified and you are ready for Lab 1: Building Tool-Enabled Enterprise Agents.</p>
+
+        <div class="cert-canvas-container">
+          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Name for Certificate" oninput="generateCertificate()">
+          <div class="cert-actions">
+            <button class="btn-cert btn-download" onclick="downloadCertificate()">📥 Download Certificate</button>
+            <button class="btn-cert btn-share" onclick="shareCertificate()">🔗 Share Certificate</button>
+          </div>
+          <canvas id="certCanvas" width="800" height="500"></canvas>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Footer Navigation -->
+    <footer class="nav-bar">
+      <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
+      <span class="footer-copyright">© 2026 Navdeep Kaur · Google Agentic AI Training Series. All rights reserved.</span>
+      <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
+    </footer>
+  </div>
+
+  <!-- JavaScript SPA Controller -->
+  <script>
+    let currentStep = 0;
+    const totalSteps = 7;
+
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= totalSteps) return;
+
+      document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
+
+      const targetPanel = document.getElementById(`panel-${stepIndex}`);
+      if (targetPanel) targetPanel.classList.add('active');
+
+      const stepItems = document.querySelectorAll('.step-item');
+      if (stepItems[stepIndex]) stepItems[stepIndex].classList.add('active');
+
+      currentStep = stepIndex;
+      updateNavButtons();
+
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+
+      if (currentStep === 6) {
+        generateCertificate();
+      }
+    }
+
+    function changeStep(delta) {
+      goToStep(currentStep + delta);
+    }
+
+    function updateNavButtons() {
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+
+      btnPrev.disabled = (currentStep === 0);
+
+      if (currentStep === totalSteps - 1) {
+        btnNext.innerText = 'Completed 🎉';
+        btnNext.disabled = true;
+      } else {
+        btnNext.innerText = 'Next Step →';
+        btnNext.disabled = false;
+      }
+    }
+
+    function switchOsTab(os) {
+      document.querySelectorAll('.os-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-os') === os);
+      });
+      document.querySelectorAll('.os-content').forEach(content => {
+        content.classList.toggle('active', content.getAttribute('data-os') === os);
+      });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeIcon').innerText = newTheme === 'dark' ? '🌙' : '☀️';
+      if (currentStep === 6) generateCertificate();
+    }
+
+    function toggleTask(element) {
+      element.classList.toggle('checked');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const totalTasks = document.querySelectorAll('.task-checkbox-container').length;
+      const checkedTasks = document.querySelectorAll('.task-checkbox-container.checked').length;
+      const percentage = totalTasks > 0 ? Math.round((checkedTasks / totalTasks) * 100) : 0;
+
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressPercent').innerText = `${percentage}%`;
+
+      document.querySelectorAll('.content-panel').forEach((panel, idx) => {
+        const panelTasks = panel.querySelectorAll('.task-checkbox-container');
+        if (panelTasks.length > 0) {
+          const allDone = Array.from(panelTasks).every(t => t.classList.contains('checked'));
+          const stepItem = document.querySelectorAll('.step-item')[idx];
+          if (stepItem) {
+            stepItem.classList.toggle('completed', allDone);
+          }
+        }
+      });
+    }
+
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block-container').querySelector('pre.code-content');
+      const cleaned = pre.innerText
+        .split('\n')
+        .map(line => line.replace(/^(\$|PS>)\s+/, ''))
+        .join('\n');
+
+      navigator.clipboard.writeText(cleaned).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ffffff';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    function setupQuizListeners() {
+      document.querySelectorAll('.quiz-option').forEach(option => {
+        option.addEventListener('click', function() {
+          const parent = this.closest('.quiz-options');
+          parent.querySelectorAll('.quiz-option').forEach(opt => {
+            opt.classList.remove('correct', 'incorrect');
+          });
+          if (this.getAttribute('data-correct') === 'true') {
+            this.classList.add('correct');
+          } else {
+            this.classList.add('incorrect');
+          }
+        });
+      });
+    }
+
+    function generateCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const name = document.getElementById('studentNameInput').value.trim() || 'Valued Developer';
+
+      ctx.fillStyle = '#0b0f19';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 80);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 125);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('This certifies that', canvas.width / 2, 175);
+
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 32px Outfit, sans-serif';
+      ctx.fillText(name, canvas.width / 2, 230);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('has successfully completed Lab 0:', canvas.width / 2, 280);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 22px Outfit, sans-serif';
+      ctx.fillText('Getting Started with Google ADK', canvas.width / 2, 322);
+
+      const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(`Issued on ${today} · Authorized Training Curriculum`, canvas.width / 2, 400);
+
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = 'bold 14px Outfit, sans-serif';
+      ctx.fillText('Instructor: Navdeep Kaur', canvas.width / 2, 440);
+    }
+
+    function downloadCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      const image = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = 'Google_ADK_Lab0_Certificate.png';
+      link.href = image;
+      link.click();
+    }
+
+    function shareCertificate() {
+      const shareText = `I just completed Lab 0: Getting Started with Google ADK! 🚀`;
+      if (navigator.share) {
+        navigator.share({ title: 'Lab 0 Certificate', text: shareText, url: window.location.href });
+      } else {
+        navigator.clipboard.writeText(shareText);
+        alert('Share text copied to clipboard!');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupQuizListeners();
+      updateNavButtons();
+      updateProgress();
+    });
+  </script>
+</body>
+</html>
