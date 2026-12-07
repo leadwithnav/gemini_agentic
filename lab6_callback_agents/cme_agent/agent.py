@@ -34,6 +34,10 @@ from .callbacks.callback_agents import (
     after_agent_callback,
 )
 
+from .callbacks.callback_models import (
+    before_model_callback,
+)
+
 
 MODEL = "gemini-2.5-flash"
 
@@ -214,27 +218,24 @@ supervisor_agent = Agent(
         product_support_agent,
         market_status_support_agent,
     ],
+
+    # Agent & Model callbacks on Supervisor
+    before_agent_callback=before_agent_callback,
+    after_agent_callback=after_agent_callback,
+    before_model_callback=before_model_callback,
 )
 
 def save_original_request(ctx: Context, node_input: str) -> str:
-
     ctx.state["original_request"] = node_input
-    ctx.state["PROJECT_ID"]=PROJECT_ID
-    ctx.state["DATASET_ID"]=DATASET_ID
-     # Simulate authenticated user
+    ctx.state["PROJECT_ID"] = PROJECT_ID
+    ctx.state["DATASET_ID"] = DATASET_ID
+    # Simulate authenticated user: change "guest" -> "alice" to grant BigQuery access
     ctx.state["user_id"] = "guest"
     return node_input
 
 root_agent = Workflow(
-    name="part3_4_support_routing",
+    name="lab6_callback_support_workflow",
     edges=[
-
-        # Preserve the original request first and delegate to supervisor agent
-        (
-            "START",
-            save_original_request,
-            supervisor_agent
-
-        ),
+        ("START", save_original_request, supervisor_agent),
     ],
 )

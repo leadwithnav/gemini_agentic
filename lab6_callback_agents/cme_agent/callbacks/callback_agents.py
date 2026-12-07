@@ -1,42 +1,24 @@
 """
-Simple Agent Callbacks - Lab 6
+Agent Lifecycle Callbacks (Lab 6).
 
-Purpose:
-- Print when an agent starts.
-- Print when an agent finishes.
-- Store agent execution information in session state.
+Logs when an agent begins and finishes execution without altering its output.
+Return None to let normal agent execution continue.
 """
 
 from typing import Optional
-from google.adk.agents.callback_context import CallbackContext
+from google.adk import Context
 from google.genai import types
 
 
-# ============================================================
-# BEFORE AGENT CALLBACK
-# ============================================================
-
-def before_agent_callback(
-    callback_context: CallbackContext,
-) -> Optional[types.Content]:
-
+def before_agent_callback(callback_context: Context) -> Optional[types.Content]:
+    """Runs immediately before an agent starts executing."""
     agent_name = callback_context.agent_name
-
-    print(f"\n[AGENT START] {agent_name}")
-
+    print(f"\n[BEFORE AGENT] Starting: {agent_name}", flush=True)
     return None
 
 
-# ============================================================
-# AFTER AGENT CALLBACK
-# ============================================================
-
-def after_agent_callback(
-    callback_context: CallbackContext,
-) -> Optional[types.Content]:
-
+def after_agent_callback(callback_context: Context) -> Optional[types.Content]:
+    """Runs immediately after an agent finishes executing."""
     agent_name = callback_context.agent_name
-
-    print(f"\n[AGENT END] {agent_name}")
-
+    print(f"[AFTER AGENT] Finished: {agent_name}", flush=True)
     return None

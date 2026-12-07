@@ -1,7 +1,7 @@
 """
 BigQuery Tools Initialization & Authentication for ADK Agents (Lab 6).
 
-Loads environment configuration from the workspace .env file,
+Loads environment configuration from the nearest workspace .env file,
 provides Google Cloud Authentication, Project detection, and the read-only
 BigQueryToolset instance.
 """
@@ -20,10 +20,12 @@ from google.adk.tools.bigquery.config import (
     WriteMode,
 )
 
-# Load workspace .env file
-PARENT_ENV = Path(__file__).resolve().parent.parent.parent / ".env"
-if PARENT_ENV.exists():
-    load_dotenv(dotenv_path=PARENT_ENV)
+# Load nearest workspace .env file
+for parent in Path(__file__).resolve().parents:
+    env_file = parent / ".env"
+    if env_file.exists():
+        load_dotenv(dotenv_path=env_file)
+        break
 else:
     load_dotenv()
 
@@ -42,10 +44,9 @@ PROJECT_ID = (
 if not PROJECT_ID:
     raise RuntimeError(
         "Unable to determine Google Cloud project ID.\n"
-        "Set GOOGLE_CLOUD_PROJECT or configure ADC correctly.\n\n"
-        "Example:\n"
-        "gcloud config set project <PROJECT_ID>\n"
-        "gcloud auth application-default login"
+        "Set GOOGLE_CLOUD_PROJECT in .env or run:\n"
+        "  gcloud config set project <PROJECT_ID>\n"
+        "  gcloud auth application-default login"
     )
 
 # ADK Built-In BigQuery Toolset Setup (Read-Only)
