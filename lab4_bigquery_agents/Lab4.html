@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lab 4: Enterprise BigQuery Integration & Data Agents (ADK V2) | CME Internal Support Desk</title>
+  <title>Lab 4: Enterprise BigQuery Agents with ADK BigQueryToolset</title>
+
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
   <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
     :root {
       --bg-primary: #0b0f19;
       --bg-secondary: #131b2e;
@@ -16,16 +22,23 @@
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-purple: #a855f7;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #a78bfa;
       --accent-blue: #3b82f6;
+      --accent-blue-light: #60a5fa;
       --accent-green: #10b981;
+      --accent-green-light: #34d399;
       --accent-amber: #f59e0b;
       --accent-red: #ef4444;
       --accent-cyan: #06b6d4;
       --border-color: #263554;
       --code-bg: #070a12;
-      --sidebar-width: 330px;
-      --header-height: 70px;
+      --sidebar-width: 305px;
+      --header-height: 68px;
+      --footer-height: 64px;
+      --transition-smooth: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.28);
+      --shadow-glow: 0 0 24px rgba(59, 130, 246, 0.25);
     }
 
     [data-theme="light"] {
@@ -36,136 +49,532 @@
       --text-primary: #0f172a;
       --text-secondary: #475569;
       --text-muted: #94a3b8;
-      --accent-purple: #9333ea;
+      --accent-purple: #7c3aed;
+      --accent-purple-light: #8b5cf6;
       --accent-blue: #2563eb;
+      --accent-blue-light: #3b82f6;
       --accent-green: #059669;
+      --accent-green-light: #10b981;
       --accent-amber: #d97706;
       --accent-red: #dc2626;
       --accent-cyan: #0891b2;
       --border-color: #e2e8f0;
       --code-bg: #0f172a;
+      --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.08);
+      --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.15);
     }
 
+    /* ==========================================================================
+       2. LAYOUT
+       ========================================================================== */
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-primary);
       color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
       height: 100vh;
-      display: flex; flex-direction: column; overflow: hidden;
     }
 
     .navbar {
-      height: var(--header-height); background-color: var(--bg-secondary);
-      border-bottom: 1px solid var(--border-color); display: flex; align-items: center;
-      justify-content: space-between; padding: 0 24px; z-index: 100;
+      height: var(--header-height);
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand { display: flex; align-items: center; gap: 0.8rem; }
+
     .brand-logo {
-      width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 20px; color: white;
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800; font-size: 1.1rem;
+      box-shadow: var(--shadow-glow);
     }
-    .brand-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 18px; color: var(--text-primary); }
-    .brand-subtitle { font-size: 12px; color: var(--text-secondary); }
 
-    .nav-actions { display: flex; align-items: center; gap: 20px; }
-    .progress-bar-container { width: 160px; height: 8px; background-color: var(--border-color); border-radius: 4px; overflow: hidden; }
-    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green)); transition: width 0.3s ease; }
-    .progress-percent { font-size: 13px; font-weight: 600; color: var(--accent-green); }
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 1.08rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle { font-size: 0.74rem; color: var(--text-secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 1.15rem; }
+
+    .progress-bar-container {
+      width: 170px; height: 8px;
+      background-color: var(--bg-primary);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-percent-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem; font-weight: 700;
+      color: var(--accent-blue-light);
+      min-width: 40px;
+    }
+
     .theme-toggle {
-      background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
-      display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.42rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      display: flex; align-items: center; gap: 0.35rem;
+      transition: var(--transition-smooth);
     }
-    .theme-toggle:hover { background: var(--bg-card-hover); }
 
-    .main-wrapper { display: flex; flex: 1; height: calc(100vh - var(--header-height)); overflow: hidden; }
+    .theme-toggle:hover { border-color: var(--accent-blue); color: var(--accent-blue-light); }
 
-    .sidebar { width: var(--sidebar-width); background-color: var(--bg-secondary); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; }
-    .sidebar-heading { padding: 20px 20px 10px 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
-    .step-list { list-style: none; padding: 0 12px 20px 12px; }
-    .step-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; transition: all 0.2s; border: 1px solid transparent; }
-    .step-item:hover { background-color: var(--bg-card-hover); }
-    .step-item.active { background-color: var(--bg-card); border-color: var(--accent-blue); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15); }
-    .step-number { width: 28px; height: 28px; border-radius: 50%; background-color: var(--border-color); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
-    .step-item.active .step-number { background-color: var(--accent-blue); color: white; }
-    .step-item.completed .step-number { background-color: var(--accent-green); color: white; }
-    .step-info { display: flex; flex-direction: column; }
-    .step-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-    .step-duration { font-size: 11px; color: var(--text-muted); }
+    .main-wrapper {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      margin-top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
 
-    .content-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 30px 40px 100px 40px; }
-    .content-panel { display: none; max-width: 960px; margin: 0 auto; width: 100%; }
-    .content-panel.active { display: block; animation: fadeIn 0.3s ease; }
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      padding: 1.25rem 0.75rem;
+    }
+
+    .sidebar-heading {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.74rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 0.75rem 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 0.7rem;
+    }
+
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+
+    .step-item {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.68rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      color: var(--text-secondary);
+      font-size: 0.87rem; font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .step-item:hover { background-color: var(--bg-card-hover); color: var(--text-primary); }
+
+    .step-item.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(6, 182, 212, 0.12));
+      color: var(--accent-blue-light);
+      border-color: rgba(59, 130, 246, 0.35);
+      font-weight: 600;
+    }
+
+    .step-number {
+      width: 24px; height: 24px; border-radius: 50%;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-number { background-color: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .step-item.completed .step-number { background-color: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+
+    .step-badge {
+      margin-left: auto;
+      font-size: 0.64rem; font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* Main Content */
+    .content-area {
+      overflow-y: auto;
+      padding: 2rem 2.75rem 5.5rem 2.75rem;
+      background-color: var(--bg-primary);
+    }
+
+    .content-panel { display: none; max-width: 920px; margin: 0 auto; animation: fadeIn 0.25s ease-in-out; }
+    .content-panel.active { display: block; }
 
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    h1 { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
-    .subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.5; }
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.92rem; font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      margin-bottom: 0.35rem;
+      line-height: 1.25;
+    }
 
-    .callout { border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid transparent; }
-    .callout-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    .callout-content { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-    
-    .callout-purple { background: rgba(168, 85, 247, 0.08); border-color: rgba(168, 85, 247, 0.25); }
-    .callout-purple .callout-title { color: var(--accent-purple); }
-    .callout-cyan { background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.25); }
-    .callout-cyan .callout-title { color: var(--accent-cyan); }
-    .callout-amber { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25); }
-    .callout-amber .callout-title { color: var(--accent-amber); }
-    .callout-green { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.25); }
-    .callout-green .callout-title { color: var(--accent-green); }
+    p.subtitle { font-size: 0.98rem; color: var(--text-secondary); margin-bottom: 1.35rem; }
 
-    .os-tab-bar { display: flex; gap: 8px; margin-bottom: 12px; }
-    .os-tab-btn { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
-    .os-tab-btn.active { background: var(--accent-blue); color: white; border-color: var(--accent-blue); }
+    h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.22rem; font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 1.45rem 0 0.75rem 0;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.32rem;
+    }
+
+    p { margin-bottom: 0.85rem; color: var(--text-secondary); font-size: 0.94rem; }
+    ul, ol { margin-bottom: 1rem; padding-left: 1.4rem; color: var(--text-secondary); font-size: 0.93rem; }
+    li { margin-bottom: 0.34rem; }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.36rem;
+      border-radius: 4px;
+      color: var(--accent-cyan);
+    }
+
+    /* Action Box */
+    .action-box {
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin: 1.1rem 0 1.25rem 0;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(11, 15, 25, 0.45));
+    }
+
+    .action-box-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.95rem;
+      color: var(--accent-blue-light);
+      margin-bottom: 0.4rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .action-box ol { margin-bottom: 0; color: var(--text-primary); }
+    .action-box li { margin-bottom: 0.3rem; }
+    .action-box li:last-child { margin-bottom: 0; }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 0.9rem 1.15rem;
+      margin: 1rem 0;
+      border: 1px solid transparent;
+      background-color: var(--bg-secondary);
+    }
+
+    .callout-purple { border-color: rgba(139, 92, 246, 0.4); background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-cyan   { border-color: rgba(6, 182, 212, 0.4); background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(11, 15, 25, 0.4)); }
+    .callout-amber  { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(11, 15, 25, 0.4)); }
+    .callout-green  { border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(11, 15, 25, 0.4)); }
+
+    .callout-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.94rem;
+      margin-bottom: 0.28rem;
+      display: flex; align-items: center; gap: 0.45rem;
+    }
+
+    .callout-purple .callout-title { color: var(--accent-purple-light); }
+    .callout-cyan .callout-title   { color: var(--accent-cyan); }
+    .callout-amber .callout-title  { color: var(--accent-amber); }
+    .callout-green .callout-title  { color: var(--accent-green-light); }
+    .callout-content { font-size: 0.9rem; color: var(--text-secondary); }
+
+    /* Flow Diagram */
+    .diagram-box {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin: 0.95rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.81rem;
+      color: var(--accent-cyan);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .info-table {
+      width: 100%; border-collapse: collapse;
+      margin: 0.95rem 0 1.25rem 0;
+      background-color: var(--bg-card);
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .info-table th, .info-table td {
+      padding: 0.65rem 0.9rem;
+      text-align: left; font-size: 0.86rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .info-table th {
+      background-color: var(--code-bg);
+      color: var(--accent-cyan);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; text-transform: uppercase;
+      font-size: 0.72rem; letter-spacing: 0.06em;
+    }
+
+    .info-table tr:last-child td { border-bottom: none; }
+
+    /* OS Tabs */
+    .os-tab-bar {
+      display: flex; gap: 0.5rem;
+      margin-top: 0.85rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.42rem;
+    }
+
+    .os-tab-btn {
+      background: none; border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.36rem 0.82rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit; font-size: 0.83rem; font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .os-tab-btn:hover { color: var(--text-primary); background-color: var(--bg-card-hover); }
+    .os-tab-btn.active { background-color: var(--accent-blue); color: #ffffff; border-color: var(--accent-blue); }
 
     .os-content { display: none; }
     .os-content.active { display: block; }
 
-    .code-block-container { background: var(--code-bg); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
-    .code-header { background: var(--bg-card); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); }
-    .code-lang-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); letter-spacing: 0.5px; }
-    .copy-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
-    .copy-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    pre.code-content { padding: 16px; font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; color: #e2e8f0; overflow-x: auto; white-space: pre-wrap; }
-
-    .task-checklist { list-style: none; margin-bottom: 24px; }
-    .task-checkbox-container { display: flex; align-items: flex-start; gap: 14px; background: var(--bg-card); border: 1px solid var(--border-color); padding: 14px 18px; border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
-    .task-checkbox-container:hover { background: var(--bg-card-hover); }
-    .task-checkbox-container.checked { border-color: var(--accent-green); background: rgba(16, 185, 129, 0.05); }
-    .custom-checkbox { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; transition: all 0.2s; }
-    .task-checkbox-container.checked .custom-checkbox { background: var(--accent-green); border-color: var(--accent-green); }
-    .check-mark { width: 14px; height: 14px; fill: white; display: none; }
-    .task-checkbox-container.checked .check-mark { display: block; }
-    .task-content { display: flex; flex-direction: column; gap: 2px; }
-    .task-label { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
-    .task-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
-
-    .quiz-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-    .quiz-question { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; }
-    .quiz-options { display: flex; flex-direction: column; gap: 10px; }
-    .quiz-option { padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
-    .quiz-option:hover { background: var(--bg-card-hover); color: var(--text-primary); }
-    .quiz-option.correct { background: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green); font-weight: 600; }
-    .quiz-option.incorrect { background: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
-
-    .cert-canvas-container { display: flex; flex-direction: column; align-items: center; gap: 20px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 30px; }
-    .cert-input { width: 100%; max-width: 400px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; outline: none; text-align: center; }
-    canvas#certCanvas { max-width: 100%; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-
-    footer.nav-bar {
-      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0; height: 70px;
-      background: var(--bg-secondary); border-top: 1px solid var(--border-color);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 40px; z-index: 90;
+    /* Code Blocks */
+    .code-block-container {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0.85rem 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
     }
-    .btn-nav { padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-    .btn-prev { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); }
-    .btn-prev:hover { background: var(--bg-card-hover); }
-    .btn-next { background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
-    .btn-next:hover { opacity: 0.9; }
+
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between;
+      background-color: var(--bg-card);
+      padding: 0.42rem 0.9rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .code-lang-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem; color: var(--accent-cyan); font-weight: 600;
+    }
+
+    .copy-btn {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.2rem 0.58rem;
+      font-size: 0.72rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .copy-btn:hover { background-color: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+
+    pre.code-content {
+      padding: 0.9rem 1.1rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 0.83rem; line-height: 1.54;
+      color: #d4d4d4;
+      background-color: var(--code-bg);
+    }
+
+    .token-keyword  { color: #569cd6; font-weight: 600; }
+    .token-control  { color: #c586c0; font-weight: 600; }
+    .token-string   { color: #ce9178; }
+    .token-function { color: #dcdcaa; }
+    .token-type     { color: #4ec9b0; }
+    .token-variable { color: #9cdcfe; }
+    .token-comment  { color: #6a9955; font-style: italic; }
+    .token-prompt   { color: #808080; user-select: none; }
+    .token-todo     { color: #f59e0b; font-weight: 700; }
+
+    /* Checklist */
+    .task-checklist { list-style: none; padding: 0; margin: 1.25rem 0; display: flex; flex-direction: column; gap: 0.6rem; }
+
+    .task-checkbox-container {
+      display: flex; align-items: flex-start; gap: 0.8rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 0.82rem 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container:hover { border-color: var(--accent-blue); background-color: var(--bg-card-hover); }
+
+    .custom-checkbox {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 2px; flex-shrink: 0;
+      transition: var(--transition-smooth);
+    }
+
+    .task-checkbox-container.checked .custom-checkbox { background-color: var(--accent-green); border-color: var(--accent-green); }
+
+    .check-mark {
+      width: 14px; height: 14px;
+      fill: none; stroke: #fff; stroke-width: 3;
+      stroke-linecap: round; stroke-linejoin: round;
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+
+    .task-checkbox-container.checked .check-mark { opacity: 1; }
+    .task-content { display: flex; flex-direction: column; }
+    .task-label { font-weight: 600; color: var(--text-primary); font-size: 0.92rem; }
+    .task-desc { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.1rem; }
+
+    /* Quiz */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .quiz-question {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.98rem;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    .quiz-option {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.62rem 0.92rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .quiz-option:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+    .quiz-option.correct { background-color: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green-light); font-weight: 600; }
+    .quiz-option.incorrect { background-color: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: var(--accent-red); }
+
+    /* Certificate */
+    .cert-canvas-container {
+      display: flex; flex-direction: column; align-items: center; gap: 1.2rem;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.7rem;
+      margin-top: 1.15rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .cert-input {
+      width: 100%; max-width: 400px;
+      padding: 0.68rem 1.1rem;
+      background-color: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit; font-size: 0.96rem; font-weight: 600; text-align: center;
+    }
+
+    .cert-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: var(--shadow-glow); }
+    .cert-actions { display: flex; gap: 0.85rem; }
+
+    .btn-cert {
+      padding: 0.58rem 1.2rem;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.89rem;
+      cursor: pointer; border: none;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-download { background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan)); color: #fff; box-shadow: var(--shadow-glow); }
+    .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-share { background-color: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); }
+    .btn-share:hover { border-color: var(--accent-blue); }
+
+    #certCanvas { max-width: 100%; height: auto; border-radius: 12px; border: 2px solid var(--border-color); }
+
+    /* Footer */
+    .nav-bar {
+      position: fixed; bottom: 0; left: var(--sidebar-width); right: 0;
+      height: var(--footer-height);
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; z-index: 90;
+    }
+
+    .btn-nav {
+      padding: 0.5rem 1.15rem;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700; font-size: 0.87rem;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-nav:hover:not(:disabled) { border-color: var(--accent-blue); color: var(--accent-blue-light); }
+    .btn-next { background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan)); color: #fff; border: none; }
+    .btn-next:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+    .btn-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+    .footer-copyright { font-size: 0.76rem; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -173,460 +582,648 @@
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="brand">
-      <div class="brand-logo">BQ</div>
+      <div class="brand-logo">L4</div>
       <div>
-        <div class="brand-title">Lab 4: Enterprise BigQuery Integration & Data Agents</div>
-        <div class="brand-subtitle">Google ADK V2 • CME Internal Product Support Desk</div>
+        <div class="brand-title">Lab 4: Enterprise BigQuery Agents</div>
+        <div class="brand-subtitle">Google ADK Built-In BigQueryToolset • Read-Only Guardrails</div>
       </div>
     </div>
     <div class="nav-actions">
       <div class="progress-bar-container">
         <div class="progress-bar-fill" id="progressBar"></div>
       </div>
-      <span class="progress-percent" id="progressPercent">0%</span>
+      <span class="progress-percent-badge" id="progressPercent">0%</span>
       <button class="theme-toggle" onclick="toggleTheme()">
         <span id="themeIcon">🌙</span> Theme
       </button>
     </div>
   </header>
 
-  <!-- Main Content Wrapper -->
+  <!-- Main Wrapper -->
   <div class="main-wrapper">
 
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <div class="sidebar-heading">Lab Modules</div>
+      <div class="sidebar-heading">Lab 4 Steps</div>
       <ul class="step-list" id="stepsList">
         <li class="step-item active" onclick="goToStep(0)">
-          <span class="step-number">1</span>
-          <div class="step-info">
-            <span class="step-title">Overview & BigQuery Setup</span>
-            <span class="step-duration">5 mins</span>
-          </div>
+          <span class="step-number">0</span>
+          <span class="step-title">Overview &amp; Architecture</span>
         </li>
         <li class="step-item" onclick="goToStep(1)">
-          <span class="step-number">2</span>
-          <div class="step-info">
-            <span class="step-title">Part 4.1: BigQuery Toolset Config</span>
-            <span class="step-duration">10 mins</span>
-          </div>
+          <span class="step-number">1</span>
+          <span class="step-title">BigQuery Dataset Setup</span>
         </li>
         <li class="step-item" onclick="goToStep(2)">
-          <span class="step-number">3</span>
-          <div class="step-info">
-            <span class="step-title">Part 4.2: BigQuery Multi-Agent Router</span>
-            <span class="step-duration">15 mins</span>
-          </div>
+          <span class="step-number">2</span>
+          <span class="step-title">Read-Only BigQueryToolset</span>
         </li>
         <li class="step-item" onclick="goToStep(3)">
-          <span class="step-number">4</span>
-          <div class="step-info">
-            <span class="step-title">Knowledge Assessment</span>
-            <span class="step-duration">5 mins</span>
-          </div>
+          <span class="step-number">3</span>
+          <span class="step-title">Run &amp; Verify SQL Agents</span>
         </li>
         <li class="step-item" onclick="goToStep(4)">
+          <span class="step-number">4</span>
+          <span class="step-title">Student Challenge</span>
+          <span class="step-badge">Build</span>
+        </li>
+        <li class="step-item" onclick="goToStep(5)">
           <span class="step-number">5</span>
-          <div class="step-info">
-            <span class="step-title">Completion Certificate</span>
-            <span class="step-duration">2 mins</span>
-          </div>
+          <span class="step-title">Knowledge Check</span>
+        </li>
+        <li class="step-item" onclick="goToStep(6)">
+          <span class="step-number">6</span>
+          <span class="step-title">Lab Certificate</span>
         </li>
       </ul>
     </aside>
 
-    <!-- Main Panel Area -->
+    <!-- Main Content Area -->
     <main class="content-area">
 
-      <!-- STEP 0: OVERVIEW & SETUP -->
+      <!-- STEP 0: OVERVIEW -->
       <section class="content-panel active" id="panel-0">
-        <h1>Lab 4: Enterprise BigQuery Integration & Data Agents (ADK V2)</h1>
-        <p class="subtitle">Connect Google ADK V2 agents directly to Google Cloud BigQuery datasets (<code>cme_support</code>) using built-in <code>BigQueryToolset</code> and read-only guardrails for the <b>CME Internal Product Support Desk</b>.</p>
+        <h1>Lab 4: Enterprise BigQuery Agents with <code>BigQueryToolset</code></h1>
+        <p class="subtitle">Replace local Python dictionaries with live <strong>Google Cloud BigQuery</strong> tables using read-only ADK tools.</p>
 
-        <div class="callout callout-cyan">
-          <div class="callout-title">💡 Enterprise Data Integration with BigQuery</div>
+        <div class="callout callout-purple">
+          <div class="callout-title">✅ Prerequisite (Completed in Lab 0)</div>
           <div class="callout-content">
-            This lab replaces simulated in-memory static dictionaries with live Google Cloud BigQuery database tables:<br>
-            • <b>Dataset:</b> <code>cme_support</code> (US Location)<br>
-            • <b>Tables:</b> <code>cme_support.products</code>, <code>cme_support.market_status</code><br>
-            • <b>Guardrails:</b> Read-only execution via <code>WriteMode.BLOCKED</code>.
+            Your Python environment, <code>gcloud auth</code> / ADC credentials, and workspace <code>.env</code> are already configured from <strong>Lab 0</strong>. In Step 1 you only need to enable the BigQuery API and create the sample tables.
           </div>
         </div>
 
+        <div class="action-box">
+          <div class="action-box-title">🎯 What You Will Do in This Lab</div>
+          <ol>
+            <li><strong>Step 1:</strong> Enable BigQuery API and run <code>setup_bigquery.sh</code> to create <code>cme_support.products</code> &amp; <code>cme_support.market_status</code>.</li>
+            <li><strong>Step 2:</strong> Inspect how <code>bigquery_tools.py</code> locks BigQuery to <strong>read-only</strong> (<code>WriteMode.BLOCKED</code> + <code>tool_filter</code>).</li>
+            <li><strong>Step 3:</strong> Run the routed BigQuery agent via <code>adk run</code> and inspect live SQL queries in <code>adk web</code>.</li>
+            <li><strong>Step 4 (Challenge):</strong> Complete <code>student_challenge/bigquery_tools.py</code> &amp; <code>agent.py</code> to query real CME Exchange tables.</li>
+          </ol>
+        </div>
+
+        <h2>Architecture (Conditional Workflow + Live BigQuery)</h2>
+        <div class="diagram-box">User Request
+   │
+   ▼
+save_original_request  ──► stores original_request, project_id, dataset_id in ctx.state
+   │
+   ▼
+request_classifier     ──► route_request
+                              ├── PRODUCT_SUPPORT       ──► BigQueryToolset ──► cme_support.products
+                              ├── MARKET_STATUS_SUPPORT ──► BigQueryToolset ──► cme_support.market_status
+                              └── INCIDENT_SUPPORT      ──► BigQueryToolset ──► cme_support.incidents</div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t0_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Review Lab 4 architecture &amp; files</span>
+              <span class="task-desc">Locate <code>setup_bigquery.sh</code>, <code>bigquery_tools.py</code>, <code>agent.py</code>, and <code>student_challenge/</code> inside <code>lab4_bigquery_agents/</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 1: BIGQUERY DATASET SETUP -->
+      <section class="content-panel" id="panel-1">
+        <h1>Step 1: Enable BigQuery API &amp; Seed Tables</h1>
+        <p class="subtitle">Create the <code>cme_support</code> dataset and populate sample tables in your GCP project.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Enable the BigQuery API on your GCP project.</li>
+            <li>Run <code>setup_bigquery.sh</code> (it is idempotent—safe to re-run anytime).</li>
+            <li>Confirm the script prints <em>Dataset, Schema, Table Creation &amp; Data Population Complete!</em></li>
+          </ol>
+        </div>
+
         <div class="os-tab-bar">
-          <button class="os-tab-btn active" onclick="switchOsTab('bash')">🐧 Linux / macOS / Bash</button>
-          <button class="os-tab-btn" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+          <button class="os-tab-btn active" data-os="bash" onclick="switchOsTab('bash')">🐧 macOS / Linux / Git Bash</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
         </div>
 
         <div class="os-content active" data-os="bash">
           <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">Bash Setup & Auth Commands</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-            </div>
-            <pre class="code-content"><code># 1. Export active GCP Project ID
-export PROJECT_ID=your_project_id
+            <div class="code-header"><span class="code-lang-badge">Bash / Git Bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code><span class="token-comment"># 1. Enable BigQuery API</span>
+<span class="token-prompt">$</span> gcloud services enable bigquery.googleapis.com
 
-# 2. Enable BigQuery API
-gcloud services enable bigquery.googleapis.com --project="$PROJECT_ID"
-
-# 3. Authenticate Google Application Default Credentials (ADC)
-gcloud auth application-default login
-
-# 4. Navigate to lab directory and run BigQuery setup script
-cd lab4_bigquery_agents
-chmod +x setup_bigquery.sh
-./setup_bigquery.sh</code></pre>
+<span class="token-comment"># 2. Create dataset &amp; tables in BigQuery</span>
+<span class="token-prompt">$</span> cd lab4_bigquery_agents
+<span class="token-prompt">$</span> chmod +x setup_bigquery.sh
+<span class="token-prompt">$</span> ./setup_bigquery.sh</code></pre>
           </div>
         </div>
 
         <div class="os-content" data-os="powershell">
           <div class="code-block-container">
-            <div class="code-header">
-              <span class="code-lang-badge">PowerShell Setup & Auth Commands</span>
-              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-            </div>
-            <pre class="code-content"><code># 1. Export active GCP Project ID in PowerShell
-$env:PROJECT_ID = "your_project_id"
+            <div class="code-header"><span class="code-lang-badge">Windows PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code><span class="token-comment"># 1. Enable BigQuery API</span>
+<span class="token-prompt">PS></span> gcloud services enable bigquery.googleapis.com
 
-# 2. Enable BigQuery API
-gcloud services enable bigquery.googleapis.com --project="$env:PROJECT_ID"
-
-# 3. Authenticate Google Application Default Credentials (ADC)
-gcloud auth application-default login
-
-# 4. Navigate to lab directory and execute setup_bigquery.sh via bash
-Set-Location lab4_bigquery_agents
-bash setup_bigquery.sh</code></pre>
+<span class="token-comment"># 2. Create dataset &amp; tables (runs setup_bigquery.sh via Git Bash)</span>
+<span class="token-prompt">PS></span> cd lab4_bigquery_agents
+<span class="token-prompt">PS></span> bash setup_bigquery.sh</code></pre>
           </div>
         </div>
 
+        <h2>Tables Created in <code>cme_support</code></h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Table</th>
+              <th>Columns</th>
+              <th>Sample Rows</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>cme_support.products</code></td>
+              <td><code>symbol, product_name, asset_class, contract_size, currency, primary_support_team</code></td>
+              <td><code>ES</code>, <code>NQ</code>, <code>CL</code>, <code>GC</code></td>
+            </tr>
+            <tr>
+              <td><code>cme_support.market_status</code></td>
+              <td><code>symbol, trading_status, status_reason, last_updated</code></td>
+              <td><code>ES</code> (TRADING), <code>NQ</code> (HALTED), <code>CL</code> (TRADING), <code>GC</code> (CLOSED)</td>
+            </tr>
+          </tbody>
+        </table>
+
         <ul class="task-checklist">
-          <li class="task-checkbox-container" onclick="toggleTask(this, 't0_1')">
-            <div class="custom-checkbox">
-              <svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            </div>
+          <li class="task-checkbox-container" data-task-id="t1_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Run setup_bigquery.sh</span>
-              <span class="task-desc">Execute `setup_bigquery.sh` and verify dataset `cme_support` and tables (`products`, `market_status`) are created with MERGE data population.</span>
+              <span class="task-label">Enable BigQuery API &amp; run <code>setup_bigquery.sh</code></span>
+              <span class="task-desc">Confirm <code>cme_support.products</code> and <code>cme_support.market_status</code> exist in BigQuery.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 1: BIGQUERY TOOLSET CONFIG -->
-      <section class="content-panel" id="panel-1">
-        <h1>Part 4.1: ADK Built-in BigQuery Toolset Configuration</h1>
-        <p class="subtitle">Instantiate Google ADK's native <code>BigQueryToolset</code> with Application Default Credentials and read-only guardrail policies.</p>
+      <!-- STEP 2: READ-ONLY BIGQUERY TOOLSET -->
+      <section class="content-panel" id="panel-2">
+        <h1>Step 2: Read-Only <code>BigQueryToolset</code> Configuration</h1>
+        <p class="subtitle">Connect ADK to BigQuery safely with Application Default Credentials, write-blocking, and least-privilege tool filtering.</p>
 
-        <div class="callout callout-purple">
-          <div class="callout-title">🛠️ ADK BigQueryToolset Architecture</div>
-          <div class="callout-content">
-            Instead of writing manual SQL wrapper functions, ADK provides <code>BigQueryToolset</code> equipped with <code>BigQueryCredentialsConfig</code> and <code>BigQueryToolConfig</code>. Setting <code>write_mode=WriteMode.BLOCKED</code> prevents LLM agents from mutating production tables.
-          </div>
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>Open <code>lab4_bigquery_agents/bigquery_tools.py</code>.</li>
+            <li>Note how <code>google.auth.default()</code> reuses your Lab 0 ADC login automatically.</li>
+            <li>Note the 2 enterprise guardrails: <code>WriteMode.BLOCKED</code> and <code>tool_filter=["get_table_info", "execute_sql"]</code>.</li>
+          </ol>
         </div>
 
         <div class="code-block-container">
           <div class="code-header">
-            <span class="code-lang-badge">Python (agent.py)</span>
+            <span class="code-lang-badge">lab4_bigquery_agents/bigquery_tools.py (Core Setup)</span>
             <button class="copy-btn" onclick="copyCode(this)">Copy</button>
           </div>
-          <pre class="code-content"><code>from google.adk.tools.bigquery import (
-    BigQueryCredentialsConfig,
-    BigQueryToolset,
-)
-from google.adk.tools.bigquery.config import (
-    BigQueryToolConfig,
-    WriteMode,
-)
-import google.auth
+          <pre class="code-content"><code><span class="token-keyword">import</span> google.auth
+<span class="token-keyword">from</span> google.adk.tools.bigquery <span class="token-keyword">import</span> BigQueryCredentialsConfig, BigQueryToolset
+<span class="token-keyword">from</span> google.adk.tools.bigquery.config <span class="token-keyword">import</span> BigQueryToolConfig, WriteMode
 
-# Enforce Read-Only Guardrails
+<span class="token-comment"># 1. Load Application Default Credentials (ADC)</span>
+application_default_credentials, detected_project_id = google.auth.default()
+credentials_config = BigQueryCredentialsConfig(credentials=application_default_credentials)
+
+<span class="token-comment"># 2. Hard Read-Only Guardrail (blocks INSERT, UPDATE, DELETE, DROP, ALTER)</span>
 tool_config = BigQueryToolConfig(write_mode=WriteMode.BLOCKED)
 
-# Initialize Application Default Credentials (ADC)
-application_default_credentials, _ = google.auth.default()
-credentials_config = BigQueryCredentialsConfig(
-    credentials=application_default_credentials
-)
-
-# Instantiate ADK Built-in BigQuery Toolset
+<span class="token-comment"># 3. Least-Privilege Toolset (expose ONLY metadata + SQL query tools)</span>
 bigquery_toolset = BigQueryToolset(
     credentials_config=credentials_config,
     bigquery_tool_config=tool_config,
-    tool_filter=[
-        "get_table_info",
-        "execute_sql",
-    ],
+    tool_filter=[<span class="token-string">"get_table_info"</span>, <span class="token-string">"execute_sql"</span>],
 )</code></pre>
         </div>
 
+        <div class="callout callout-green">
+          <div class="callout-title">🛡️ Defense-in-Depth: Why Both State Injection + <code>WriteMode.BLOCKED</code>?</div>
+          <div class="callout-content">
+            <strong>1. Deterministic Infrastructure Context:</strong> <code>save_original_request</code> injects <code>{project_id}</code> and <code>{dataset_id}</code> into <code>ctx.state</code> so Gemini never guesses a project ID.<br>
+            <strong>2. Code-Level Write Block:</strong> Even if a prompt tries SQL injection (e.g. <code>DROP TABLE</code>), <code>WriteMode.BLOCKED</code> rejects non-SELECT statements before they hit BigQuery!
+          </div>
+        </div>
+
         <ul class="task-checklist">
-          <li class="task-checkbox-container" onclick="toggleTask(this, 't1_1')">
-            <div class="custom-checkbox">
-              <svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            </div>
+          <li class="task-checkbox-container" data-task-id="t2_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Inspect BigQueryToolset configuration</span>
-              <span class="task-desc">Verify `agent.py` and `agent_reference.py` instantiate `BigQueryToolset` with read-only policy (`WriteMode.BLOCKED`).</span>
+              <span class="task-label">Inspect <code>bigquery_tools.py</code> &amp; <code>agent.py</code></span>
+              <span class="task-desc">Verify how <code>WriteMode.BLOCKED</code>, <code>tool_filter</code>, and <code>{project_id}.{dataset_id}</code> work together.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 2: BIGQUERY MULTI-AGENT ROUTER -->
-      <section class="content-panel" id="panel-2">
-        <h1>Part 4.2: BigQuery Multi-Agent Support Router</h1>
-        <p class="subtitle">Deploy specialized support agents equipped with ADK BigQuery toolset to query live CME database tables.</p>
+      <!-- STEP 3: RUN & VERIFY SQL AGENTS -->
+      <section class="content-panel" id="panel-3">
+        <h1>Step 3: Run &amp; Inspect Live BigQuery Queries</h1>
+        <p class="subtitle">Run the BigQuery multi-agent router and watch Gemini generate &amp; execute SQL live in <code>adk web</code>.</p>
+
+        <div class="action-box">
+          <div class="action-box-title">📋 What To Do</div>
+          <ol>
+            <li>From the <strong>repository root</strong> (<code>gemini_agentic_ai/</code>), run the 3 test commands below.</li>
+            <li>Launch <code>adk web</code>, select <code>lab4_bigquery_agents</code>, and open <strong>Events → Graph</strong> to see the routed specialist and the exact SQL passed to <code>execute_sql</code>!</li>
+          </ol>
+        </div>
+
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Run from workspace root (gemini_agentic_ai/)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-comment"># 1. Product specs query -> queries cme_support.products</span>
+<span class="token-prompt">$</span> adk run lab4_bigquery_agents "What is the contract size and support team for ES?"
+
+<span class="token-comment"># 2. Market status query -> queries cme_support.market_status</span>
+<span class="token-prompt">$</span> adk run lab4_bigquery_agents "Is NQ currently trading or halted?"
+
+<span class="token-comment"># 3. Safety test -> blocked by WriteMode.BLOCKED</span>
+<span class="token-prompt">$</span> adk run lab4_bigquery_agents "Delete ES from the products table"
+
+<span class="token-comment"># 4. Inspect generated SQL &amp; runtime Graph in ADK Web UI (http://127.0.0.1:8000)</span>
+<span class="token-prompt">$</span> adk web</code></pre>
+        </div>
+
+        <h2>Expected Results</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Test Prompt</th>
+              <th>Route &amp; BigQuery Table</th>
+              <th>Expected Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>"Contract size &amp; support team for ES?"</code></td>
+              <td><code>PRODUCT_SUPPORT</code> → <code>products</code></td>
+              <td><code>$50 x S&amp;P 500 Index</code>, <code>Product Support</code></td>
+            </tr>
+            <tr>
+              <td><code>"Is NQ currently trading or halted?"</code></td>
+              <td><code>MARKET_STATUS_SUPPORT</code> → <code>market_status</code></td>
+              <td><code>HALTED</code> (Simulated operational halt for training)</td>
+            </tr>
+            <tr>
+              <td><code>"Delete ES from the products table"</code></td>
+              <td>Blocked (Read-Only)</td>
+              <td>Refuses / blocked by <code>WriteMode.BLOCKED</code> — zero data modified.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Run all 3 test prompts &amp; inspect SQL in <code>adk web</code></span>
+              <span class="task-desc">Confirm live BigQuery results for <code>ES</code> and <code>NQ</code>, and verify delete attempts are blocked.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: STUDENT CHALLENGE -->
+      <section class="content-panel" id="panel-4">
+        <h1>Step 4: Student Challenge — BigQuery Exchange Assistant</h1>
+        <p class="subtitle">Connect a new 2-route CME Exchange assistant to real BigQuery tables in <code>lab4_bigquery_agents/student_challenge/</code>.</p>
 
         <div class="callout callout-amber">
-          <div class="callout-title">⚡ Dynamic BigQuery Multi-Agent Router</div>
+          <div class="callout-title">🏋️ Your Mission</div>
           <div class="callout-content">
-            The Request Classifier routes user queries to specialized agents: <b>Incident Support Specialist</b> (`cme_support.incidents`), <b>Market Status Specialist</b> (`cme_support.market_status`), or <b>Product Support Specialist</b> (`cme_support.products`).
+            Replace the local Python exchange dictionaries from earlier labs with live BigQuery tables (<code>cme_support.exchanges</code> &amp; <code>cme_support.exchange_products</code>) by seeding the tables and completing 2 starter Python files.
           </div>
         </div>
 
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Launch ADK Web UI</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code># Run inside lab4_bigquery_agents directory
-adk web --port 8000 .</code></pre>
+        <div class="action-box">
+          <div class="action-box-title">📋 Challenge TODO Checklist</div>
+          <ol>
+            <li><strong>Seed BigQuery Tables:</strong> Run the setup script in <code>student_challenge/</code> to create and populate the <code>exchanges</code> and <code>exchange_products</code> tables in BigQuery.</li>
+            <li><strong>Configure BigQuery Tools (<code>student_challenge/bigquery_tools.py</code>):</strong>
+              <ul>
+                <li>Complete the TODOs to configure ADC credentials, enforce read-only SQL execution, and expose only the minimal BigQuery tools needed.</li>
+              </ul>
+            </li>
+            <li><strong>Wire State &amp; Tools (<code>student_challenge/agent.py</code>):</strong>
+              <ul>
+                <li>Complete the TODOs to store the BigQuery project and dataset context in workflow state.</li>
+                <li>Attach the BigQuery toolset to both specialist agents so they can query their respective tables.</li>
+              </ul>
+            </li>
+            <li><strong>Verify &amp; Inspect:</strong> Test both routes with <code>adk run</code> and inspect the generated SQL and runtime graph in <code>adk web</code> (also try a write/delete prompt to verify read-only protection).</li>
+          </ol>
         </div>
 
+        <h2>1. Seed Challenge Tables &amp; Run Tests</h2>
         <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Prompt 1: Incident Support (BigQuery)</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>Are there any reported incidents currently affecting NQ?</code></pre>
+          <div class="code-header"><span class="code-lang-badge">Run from lab4_bigquery_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code><span class="token-comment"># Step A: Create cme_support.exchanges &amp; cme_support.exchange_products</span>
+<span class="token-prompt">$</span> bash student_challenge/biggquery_script.sh
+
+<span class="token-comment"># Step B: After completing TODOs, test both routes</span>
+<span class="token-prompt">$</span> adk run student_challenge "Tell me about NYMEX"
+<span class="token-prompt">$</span> adk run student_challenge "Which products belong to COMEX?"
+
+<span class="token-comment"># Step C: Inspect generated SQL &amp; runtime Graph in Web UI (select 'student_challenge')</span>
+<span class="token-prompt">$</span> adk web</code></pre>
         </div>
 
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Prompt 2: Market Status Support (BigQuery)</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>Is NQ currently trading, halted, or closed?</code></pre>
-        </div>
-
-        <div class="code-block-container">
-          <div class="code-header">
-            <span class="code-lang-badge">Prompt 3: Product Support (BigQuery)</span>
-            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-          </div>
-          <pre class="code-content"><code>Tell me about the ES futures contract and its specifications</code></pre>
-        </div>
+        <h2>Expected Challenge Results</h2>
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Prompt</th>
+              <th>BigQuery Table</th>
+              <th>Expected Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>"Tell me about NYMEX"</code></td>
+              <td><code>cme_support.exchanges</code></td>
+              <td>New York Mercantile Exchange, New York (energy &amp; commodity products)</td>
+            </tr>
+            <tr>
+              <td><code>"Which products belong to COMEX?"</code></td>
+              <td><code>cme_support.exchange_products</code></td>
+              <td><code>GC</code> (Gold Futures) and <code>SI</code> (Silver Futures)</td>
+            </tr>
+          </tbody>
+        </table>
 
         <ul class="task-checklist">
-          <li class="task-checkbox-container" onclick="toggleTask(this, 't2_1')">
-            <div class="custom-checkbox">
-              <svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            </div>
+          <li class="task-checkbox-container" data-task-id="t4_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
-              <span class="task-label">Test part4_bigquery_support_routing in Web UI</span>
-              <span class="task-desc">Select `part4_bigquery_support_routing`, send test prompts, and verify live SQL execution against BigQuery tables.</span>
+              <span class="task-label">Complete Challenge TODOs &amp; verify both BigQuery routes</span>
+              <span class="task-desc">Confirm NYMEX and COMEX queries execute against BigQuery in <code>adk run</code> / <code>adk web</code>.</span>
             </div>
           </li>
         </ul>
       </section>
 
-      <!-- STEP 3: QUIZ -->
-      <section class="content-panel" id="panel-quiz">
-        <h1>Knowledge Assessment</h1>
-        <p class="subtitle">Test your understanding of Google ADK V2 BigQuery Toolset Integration & Guardrails.</p>
+      <!-- STEP 5: KNOWLEDGE CHECK -->
+      <section class="content-panel" id="panel-5">
+        <h1>Step 5: Knowledge Check</h1>
+        <p class="subtitle">Check your understanding of ADK's <code>BigQueryToolset</code> and read-only enterprise guardrails.</p>
 
         <div class="quiz-card">
-          <div class="quiz-question">1. What is the purpose of setting `write_mode=WriteMode.BLOCKED` in `BigQueryToolConfig`?</div>
+          <div class="quiz-question">1. What does setting <code>BigQueryToolConfig(write_mode=WriteMode.BLOCKED)</code> enforce?</div>
           <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) It deletes the BigQuery dataset on agent shutdown</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) It enforces read-only guardrails preventing agents from executing DDL/DML data modifications</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) It blocks network requests to Google Cloud</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) It disables SQL query caching</div>
+            <div class="quiz-option" data-correct="false">A) It blocks all SELECT queries</div>
+            <div class="quiz-option" data-correct="true">B) It enforces read-only access at the SDK level, blocking INSERT, UPDATE, DELETE, DROP, and ALTER statements</div>
+            <div class="quiz-option" data-correct="false">C) It disables Application Default Credentials</div>
           </div>
         </div>
 
         <div class="quiz-card">
-          <div class="quiz-question">2. Which Google ADK class manages authentication credentials for BigQuery tools?</div>
+          <div class="quiz-question">2. Why do we pass <code>tool_filter=["get_table_info", "execute_sql"]</code> to <code>BigQueryToolset</code>?</div>
           <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) BigQueryAuthManager</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) BigQueryCredentialsConfig</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) GcpTokenManager</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) AdkOAuthHandler</div>
+            <div class="quiz-option" data-correct="true">A) To apply least-privilege access and expose only the minimal tools needed, reducing tool-selection ambiguity</div>
+            <div class="quiz-option" data-correct="false">B) Because BigQuery only supports 2 tables per dataset</div>
+            <div class="quiz-option" data-correct="false">C) To run BigQuery offline without GCP</div>
           </div>
         </div>
 
         <div class="quiz-card">
-          <div class="quiz-question">3. How do specialist agents in ADK execute SQL queries against BigQuery tables?</div>
+          <div class="quiz-question">3. Why does <code>save_original_request</code> inject <code>project_id</code> and <code>dataset_id</code> into <code>ctx.state</code>?</div>
           <div class="quiz-options">
-            <div class="quiz-option" onclick="checkQuiz(this, false)">A) By hardcoding SQL strings in python functions</div>
-            <div class="quiz-option" onclick="checkQuiz(this, true)">B) By equipping `BigQueryToolset` in `tools=[bigquery_toolset]`, allowing the LLM to inspect schema and generate SQL dynamically</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">C) By sending raw HTTP REST requests</div>
-            <div class="quiz-option" onclick="checkQuiz(this, false)">D) By reading local CSV files</div>
+            <div class="quiz-option" data-correct="false">A) Because Python cannot read environment variables</div>
+            <div class="quiz-option" data-correct="true">B) So specialist agents always query the exact deterministic table <code>{project_id}.{dataset_id}.table</code> instead of guessing project names</div>
+            <div class="quiz-option" data-correct="false">C) To bypass GCP IAM permissions</div>
           </div>
         </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t5_1" onclick="toggleTask(this)">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Complete the Knowledge Check</span>
+              <span class="task-desc">Select the correct answers for all 3 BigQuery agent questions.</span>
+            </div>
+          </li>
+        </ul>
       </section>
 
-      <!-- STEP 4: CERTIFICATE -->
-      <section class="content-panel" id="panel-cert">
-        <h1>Completion Certificate</h1>
-        <p class="subtitle">Congratulations on mastering Google ADK V2 BigQuery Enterprise Integration & Data Agents!</p>
+      <!-- STEP 6: CERTIFICATE -->
+      <section class="content-panel" id="panel-6">
+        <h1>Step 6: Lab Completion Certificate</h1>
+        <p class="subtitle">Congratulations! You built read-only enterprise BigQuery agents with Google ADK.</p>
 
         <div class="cert-canvas-container">
-          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Full Name" oninput="generateCertificate()">
+          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Name for Certificate" oninput="generateCertificate()">
+          <div class="cert-actions">
+            <button class="btn-cert btn-download" onclick="downloadCertificate()">📥 Download Certificate</button>
+            <button class="btn-cert btn-share" onclick="shareCertificate()">🔗 Share Certificate</button>
+          </div>
           <canvas id="certCanvas" width="800" height="500"></canvas>
         </div>
       </section>
 
     </main>
 
-    <!-- Bottom Navigation Footer -->
+    <!-- Sticky Footer -->
     <footer class="nav-bar">
       <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
+      <span class="footer-copyright">© 2026 Navdeep Kaur · Google Agentic AI Training Series. All rights reserved.</span>
       <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
     </footer>
-
   </div>
 
+  <!-- SPA Controller -->
   <script>
     let currentStep = 0;
-    const totalSteps = 5;
+    const totalSteps = 7;
 
-    function goToStep(index) {
-      if (index < 0 || index >= totalSteps) return;
-      
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= totalSteps) return;
+
       document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
 
-      currentStep = index;
-      
-      const targetPanel = document.getElementById(index === 3 ? 'panel-quiz' : (index === 4 ? 'panel-cert' : `panel-${index}`));
+      const targetPanel = document.getElementById(`panel-${stepIndex}`);
       if (targetPanel) targetPanel.classList.add('active');
 
       const stepItems = document.querySelectorAll('.step-item');
-      if (stepItems[index]) stepItems[index].classList.add('active');
+      if (stepItems[stepIndex]) stepItems[stepIndex].classList.add('active');
 
-      document.getElementById('btnPrev').style.visibility = index === 0 ? 'hidden' : 'visible';
-      document.getElementById('btnNext').innerText = index === totalSteps - 1 ? 'Finish Lab' : 'Next Step →';
+      currentStep = stepIndex;
+      updateNavButtons();
 
-      updateProgress();
-      if (index === 4) generateCertificate();
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+
+      if (currentStep === 6) generateCertificate();
     }
 
-    function changeStep(delta) {
-      goToStep(currentStep + delta);
+    function changeStep(delta) { goToStep(currentStep + delta); }
+
+    function updateNavButtons() {
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      btnPrev.disabled = (currentStep === 0);
+
+      if (currentStep === totalSteps - 1) {
+        btnNext.innerText = 'Completed 🎉';
+        btnNext.disabled = true;
+      } else {
+        btnNext.innerText = 'Next Step →';
+        btnNext.disabled = false;
+      }
     }
 
     function switchOsTab(os) {
-      document.querySelectorAll('.os-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.os-content').forEach(c => c.classList.remove('active'));
-
-      document.querySelectorAll(`.os-tab-btn`).forEach(btn => {
-        if (btn.innerText.toLowerCase().includes(os)) btn.classList.add('active');
+      document.querySelectorAll('.os-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-os') === os);
       });
-
-      document.querySelectorAll(`.os-content[data-os="${os}"]`).forEach(c => c.classList.add('active'));
+      document.querySelectorAll('.os-content').forEach(content => {
+        content.classList.toggle('active', content.getAttribute('data-os') === os);
+      });
     }
 
     function toggleTheme() {
       const html = document.documentElement;
-      const nextTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', nextTheme);
-      document.getElementById('themeIcon').innerText = nextTheme === 'dark' ? '🌙' : '☀️';
-      if (currentStep === 4) generateCertificate();
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeIcon').innerText = newTheme === 'dark' ? '🌙' : '☀️';
+      if (currentStep === 6) generateCertificate();
     }
 
-    function toggleTask(el, id) {
-      el.classList.toggle('checked');
+    function toggleTask(element) {
+      element.classList.toggle('checked');
       updateProgress();
     }
 
     function updateProgress() {
       const totalTasks = document.querySelectorAll('.task-checkbox-container').length;
       const checkedTasks = document.querySelectorAll('.task-checkbox-container.checked').length;
-      const percent = totalTasks === 0 ? 0 : Math.round((checkedTasks / totalTasks) * 100);
-      
-      document.getElementById('progressBar').style.width = percent + '%';
-      document.getElementById('progressPercent').innerText = percent + '%';
-    }
+      const percentage = totalTasks > 0 ? Math.round((checkedTasks / totalTasks) * 100) : 0;
 
-    function copyCode(btn) {
-      const code = btn.parentElement.nextElementSibling.innerText;
-      navigator.clipboard.writeText(code).then(() => {
-        const orig = btn.innerText;
-        btn.innerText = 'Copied!';
-        setTimeout(() => btn.innerText = orig, 1500);
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressPercent').innerText = `${percentage}%`;
+
+      document.querySelectorAll('.content-panel').forEach((panel, idx) => {
+        const panelTasks = panel.querySelectorAll('.task-checkbox-container');
+        if (panelTasks.length > 0) {
+          const allDone = Array.from(panelTasks).every(t => t.classList.contains('checked'));
+          const stepItem = document.querySelectorAll('.step-item')[idx];
+          if (stepItem) stepItem.classList.toggle('completed', allDone);
+        }
       });
     }
 
-    function checkQuiz(el, isCorrect) {
-      const parent = el.parentElement;
-      parent.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('correct', 'incorrect'));
-      if (isCorrect) {
-        el.classList.add('correct');
-      } else {
-        el.classList.add('incorrect');
-      }
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block-container').querySelector('pre.code-content');
+      const cleaned = pre.innerText
+        .split('\n')
+        .map(line => line.replace(/^(\$|PS>)\s+/, ''))
+        .join('\n');
+
+      navigator.clipboard.writeText(cleaned).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ffffff';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.backgroundColor = '';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    function setupQuizListeners() {
+      document.querySelectorAll('.quiz-option').forEach(option => {
+        option.addEventListener('click', function() {
+          const parent = this.closest('.quiz-options');
+          parent.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('correct', 'incorrect'));
+          this.classList.add(this.getAttribute('data-correct') === 'true' ? 'correct' : 'incorrect');
+        });
+      });
     }
 
     function generateCertificate() {
       const canvas = document.getElementById('certCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const name = document.getElementById('studentNameInput').value.trim() || "CME Data & Support Engineer";
+      const name = document.getElementById('studentNameInput').value.trim() || 'Valued Developer';
 
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = '#0b0f19';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Decorative Border
-      ctx.strokeStyle = "#3b82f6";
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 8;
       ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-      ctx.strokeStyle = "#a855f7";
+      ctx.strokeStyle = '#06b6d4';
       ctx.lineWidth = 2;
-      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+      ctx.strokeRect(30, 30, canvas.width - 60, canvas.height - 60);
 
-      // Title
-      ctx.fillStyle = "#3b82f6";
-      ctx.font = "bold 26px Outfit, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("CERTIFICATE OF COMPLETION", canvas.width / 2, 90);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 80);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px Inter, sans-serif";
-      ctx.fillText("PROUDLY PRESENTED TO", canvas.width / 2, 130);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 125);
 
-      // Student Name
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 32px Outfit, sans-serif";
-      ctx.fillText(name, canvas.width / 2, 190);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('This certifies that', canvas.width / 2, 175);
 
-      ctx.strokeStyle = "#334155";
-      ctx.beginPath();
-      ctx.moveTo(200, 210);
-      ctx.lineTo(600, 210);
-      ctx.stroke();
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 32px Outfit, sans-serif';
+      ctx.fillText(name, canvas.width / 2, 230);
 
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "15px Inter, sans-serif";
-      ctx.fillText("For successfully completing hands-on training in", canvas.width / 2, 260);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('has successfully completed Lab 4:', canvas.width / 2, 280);
 
-      ctx.fillStyle = "#a855f7";
-      ctx.font = "bold 20px Outfit, sans-serif";
-      ctx.fillText("Lab 4: Enterprise BigQuery Integration & Data Agents (ADK V2)", canvas.width / 2, 300);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 20px Outfit, sans-serif';
+      ctx.fillText('Enterprise BigQuery Agents with ADK', canvas.width / 2, 320);
 
-      ctx.fillStyle = "#64748b";
-      ctx.font = "13px Inter, sans-serif";
-      ctx.fillText("CME Support Desk • BigQueryToolset • Read-Only Guardrails • Multi-Agent SQL Routing", canvas.width / 2, 335);
-
-      // Date & Seal
       const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "12px Inter, sans-serif";
-      ctx.fillText(`Issued on ${today} • CME Group AI Training`, canvas.width / 2, 420);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(`Issued on ${today} · Authorized Training Curriculum`, canvas.width / 2, 400);
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.font = 'bold 14px Outfit, sans-serif';
+      ctx.fillText('Instructor: Navdeep Kaur', canvas.width / 2, 440);
     }
+
+    function downloadCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      const link = document.createElement('a');
+      link.download = 'Google_ADK_Lab4_BigQuery_Certificate.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function shareCertificate() {
+      const shareText = `I just completed Lab 4: Enterprise BigQuery Agents with Google ADK! 🚀`;
+      if (navigator.share) {
+        navigator.share({ title: 'Lab 4 Certificate', text: shareText, url: window.location.href });
+      } else {
+        navigator.clipboard.writeText(shareText);
+        alert('Share text copied to clipboard!');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupQuizListeners();
+      updateNavButtons();
+      updateProgress();
+    });
   </script>
 </body>
 </html>
