@@ -29,7 +29,7 @@ try:
         list_incidents_by_product,
     )
 except ImportError:
-    from lab3_multi_agents.tools import (
+    from lab3_conditional_workflow.tools import (
         get_product_details,
         get_market_status,
         list_incidents_by_product,

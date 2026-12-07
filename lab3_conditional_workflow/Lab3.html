@@ -668,7 +668,7 @@
         <p class="subtitle">Master how <strong>Workflow State</strong> + <strong>Request Classification</strong> + <strong>Conditional Routing</strong> work together step by step.</p>
 
         <div class="action-box">
-          <div class="action-box-title">🎯 How This Lab Builds Step-by-Step (Run from <code>lab3_multi_agents/</code>)</div>
+          <div class="action-box-title">🎯 How This Lab Builds Step-by-Step (Run from <code>lab3_conditional_workflow/</code>)</div>
           <ol>
             <li><strong>Part 1 (<code>part1_state_context</code>):</strong> Save data into shared workflow state using <code>Context</code> and inject it into an agent with <code>{key}</code>.</li>
             <li><strong>Part 2 (<code>part2_classifier_routing</code>):</strong> Classify intent with an LLM and branch to ONE route using <code>Event(route=[category])</code>.</li>
@@ -698,7 +698,7 @@
         <div class="callout callout-cyan">
           <div class="callout-title">🌐 Tip: Run <code>adk web</code> Once to Visualize Every Graph Live</div>
           <div class="callout-content">
-            Run <code>adk web</code> inside <code>lab3_multi_agents/</code> and open <strong>http://127.0.0.1:8000</strong>. Switch between <code>part1_state_context</code>, <code>part2_classifier_routing</code>, <code>part3_4_graph_agent</code>, and <code>student_challenge</code> in the top-left dropdown, then check <strong>Events → Graph</strong> and <strong>State</strong>!
+            Run <code>adk web</code> inside <code>lab3_conditional_workflow/</code> and open <strong>http://127.0.0.1:8000</strong>. Switch between <code>part1_state_context</code>, <code>part2_classifier_routing</code>, <code>part3_4_graph_agent</code>, and <code>student_challenge</code> in the top-left dropdown, then check <strong>Events → Graph</strong> and <strong>State</strong>!
           </div>
         </div>
 
@@ -707,7 +707,7 @@
             <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
             <div class="task-content">
               <span class="task-label">Review Lab 3 folder structure &amp; goals</span>
-              <span class="task-desc">Open <code>lab3_multi_agents/</code> and locate Parts 1–3 and <code>student_challenge/</code>.</span>
+              <span class="task-desc">Open <code>lab3_conditional_workflow/</code> and locate Parts 1–3 and <code>student_challenge/</code>.</span>
             </div>
           </li>
         </ul>
@@ -770,7 +770,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
         <div class="os-content active" data-os="mac">
           <div class="code-block-container">
             <div class="code-header"><span class="code-lang-badge">macOS Terminal</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab3_multi_agents
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab3_conditional_workflow
 <span class="token-prompt">$</span> adk run part1_state_context "What is the contract size of ES?"
 <span class="token-prompt">$</span> adk web</code></pre>
           </div>
@@ -778,7 +778,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
         <div class="os-content" data-os="powershell">
           <div class="code-block-container">
             <div class="code-header"><span class="code-lang-badge">Windows PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-            <pre class="code-content"><code><span class="token-prompt">PS></span> cd lab3_multi_agents
+            <pre class="code-content"><code><span class="token-prompt">PS></span> cd lab3_conditional_workflow
 <span class="token-prompt">PS></span> adk run part1_state_context "What is the contract size of ES?"
 <span class="token-prompt">PS></span> adk web</code></pre>
           </div>
@@ -786,7 +786,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
         <div class="os-content" data-os="bash">
           <div class="code-block-container">
             <div class="code-header"><span class="code-lang-badge">Linux / Git Bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab3_multi_agents
+            <pre class="code-content"><code><span class="token-prompt">$</span> cd lab3_conditional_workflow
 <span class="token-prompt">$</span> adk run part1_state_context "What is the contract size of ES?"
 <span class="token-prompt">$</span> adk web</code></pre>
           </div>
@@ -866,7 +866,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
 
         <h2>Run &amp; Test All 3 Routes</h2>
         <div class="code-block-container">
-          <div class="code-header"><span class="code-lang-badge">Run from lab3_multi_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-header"><span class="code-lang-badge">Run from lab3_conditional_workflow/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
           <pre class="code-content"><code><span class="token-prompt">$</span> adk run part2_classifier_routing "Are there any incidents affecting CL?"
 <span class="token-prompt">$</span> adk run part2_classifier_routing "Is ES currently trading or halted?"
 <span class="token-prompt">$</span> adk run part2_classifier_routing "What is the contract size of GC?"
@@ -957,7 +957,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
         </table>
 
         <div class="code-block-container">
-          <div class="code-header"><span class="code-lang-badge">Run from lab3_multi_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-header"><span class="code-lang-badge">Run from lab3_conditional_workflow/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
           <pre class="code-content"><code><span class="token-prompt">$</span> adk run part3_4_graph_agent "Are there any incidents on CL?"
 <span class="token-prompt">$</span> adk run part3_4_graph_agent "Is CL currently trading?"
 <span class="token-prompt">$</span> adk run part3_4_graph_agent "What is the contract size of GC?"
@@ -978,7 +978,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
       <!-- STEP 4: STUDENT CHALLENGE -->
       <section class="content-panel" id="panel-4">
         <h1>Step 4: Student Challenge — Exchange Conditional Router</h1>
-        <p class="subtitle">Build a complete Conditional Routing Workflow in <code>lab3_multi_agents/student_challenge/agent.py</code>.</p>
+        <p class="subtitle">Build a complete Conditional Routing Workflow in <code>lab3_conditional_workflow/student_challenge/agent.py</code>.</p>
 
         <div class="callout callout-amber">
           <div class="callout-title">🏋️ Your Mission</div>
@@ -1023,7 +1023,7 @@ Extract the symbol (ES, NQ, CL, GC) and call `get_product_details`.
 
         <h2>Test &amp; Visualize Your Challenge</h2>
         <div class="code-block-container">
-          <div class="code-header"><span class="code-lang-badge">Run from lab3_multi_agents/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <div class="code-header"><span class="code-lang-badge">Run from lab3_conditional_workflow/</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
           <pre class="code-content"><code><span class="token-comment"># 1. EXCHANGE_INFO route (NYMEX -> New York, Energy)</span>
 <span class="token-prompt">$</span> adk run student_challenge "Tell me about the NYMEX exchange"
 
