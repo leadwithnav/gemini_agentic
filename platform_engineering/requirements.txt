@@ -1,0 +1,7 @@
+google-adk>=2.0.0
+google-cloud-bigquery
+google-auth
+python-dotenv
+mcp
+httpx
+uvicorn
