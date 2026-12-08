@@ -1,0 +1,4 @@
+google-adk>=2.0.0
+google-auth
+python-dotenv
+cloud-sql-python-connector[pg8000]>=1.12.0

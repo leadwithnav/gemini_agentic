@@ -31,8 +31,7 @@ PRODUCTS = {
 
 
 def get_exchange_details(exchange: str) -> dict:
-    """
-    TODO: Add a clear tool description.
+    """This tool give exchange information
     """
 
     exchange = exchange.upper()
@@ -45,7 +44,7 @@ def get_exchange_details(exchange: str) -> dict:
 
 def list_products_by_exchange(exchange: str) -> dict:
     """
-    TODO: Add a clear tool description.
+   This tool list product by exchange
     """
 
     exchange = exchange.upper()
