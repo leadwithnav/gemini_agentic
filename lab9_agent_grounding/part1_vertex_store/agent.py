@@ -6,7 +6,7 @@ DATA_STORE_ID = (
     "projects/instructor-02/"
     "locations/global/"
     "collections/default_collection/"
-    "dataStores/my-cme-datastore_1789496066667"
+    "dataStores/my-cme-datastore_1796751601509"
 )
 
 

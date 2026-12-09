@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 10: Agent-to-Agent (A2A) Protocol in Google ADK</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131b2e;
+      --bg-card: #19243b;
+      --bg-card-hover: #22304e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-purple: #8b5cf6;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-green-light: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --border-color: #263554;
+      --code-bg: #070a12;
+      --sidebar-width: 310px;
+      --header-height: 68px;
+      --footer-height: 64px;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-purple: #7c3aed;
+      --accent-blue: #2563eb;
+      --accent-green: #059669;
+      --accent-green-light: #10b981;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --accent-cyan: #0891b2;
+      --border-color: #e2e8f0;
+      --code-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg-primary); color: var(--text-primary); line-height: 1.65; height: 100vh; overflow: hidden; }
+
+    /* Navbar */
+    .navbar {
+      height: var(--header-height); background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 0.85rem; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1rem;
+    }
+    .brand-title { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1.05rem; }
+    .brand-subtitle { font-size: 0.74rem; color: var(--text-secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 1rem; }
+    .progress-bar-container { width: 140px; height: 8px; background: var(--border-color); border-radius: 999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green)); transition: width 0.25s ease; }
+    #progressPercent { font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan); min-width: 38px; }
+    .theme-toggle { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 0.42rem 0.85rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+
+    /* Layout */
+    .main-wrapper { display: grid; grid-template-columns: var(--sidebar-width) 1fr; margin-top: var(--header-height); height: calc(100vh - var(--header-height)); }
+    .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border-color); padding: 1.25rem 1rem; overflow-y: auto; }
+    .sidebar-heading { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.8rem; padding: 0 0.5rem; font-weight: 700; }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.42rem; }
+    .step-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border-radius: 10px; cursor: pointer; color: var(--text-secondary); border: 1px solid transparent; }
+    .step-item:hover { background: var(--bg-card); color: var(--text-primary); }
+    .step-item.active { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.45); color: var(--text-primary); font-weight: 600; }
+    .step-item.completed .step-number { background: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+    .step-number { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; flex-shrink: 0; }
+    .step-item.active .step-number { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+    .step-title { font-size: 0.87rem; }
+
+    .content-area { padding: 2rem 2.75rem calc(var(--footer-height) + 2.5rem); overflow-y: auto; }
+    .content-panel { display: none; max-width: 930px; margin: 0 auto; }
+    .content-panel.active { display: block; }
+
+    .step-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.25rem 0.68rem; border-radius: 999px; background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); margin-bottom: 0.65rem; }
+    [data-theme="light"] .step-badge { color: var(--accent-blue); }
+    h1 { font-family: 'Outfit', sans-serif; font-size: 1.88rem; margin-bottom: 0.45rem; }
+    h2 { font-family: 'Outfit', sans-serif; font-size: 1.18rem; margin: 1.5rem 0 0.55rem; color: var(--accent-cyan); }
+    p { margin-bottom: 0.85rem; color: var(--text-secondary); font-size: 0.94rem; }
+    .subtitle { font-size: 1rem; color: var(--text-secondary); margin-bottom: 1.3rem; }
+
+    .callout { border-radius: 12px; padding: 1rem 1.2rem; margin: 1.1rem 0; border-left: 4px solid var(--accent-blue); background: var(--bg-card); }
+    .callout-purple { border-left-color: var(--accent-purple); }
+    .callout-green { border-left-color: var(--accent-green); }
+    .callout-amber { border-left-color: var(--accent-amber); }
+    .callout-title { font-family: 'Outfit', sans-serif; font-weight: 700; margin-bottom: 0.3rem; color: var(--text-primary); }
+    .callout-content { font-size: 0.9rem; color: var(--text-secondary); }
+
+    .roadmap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin: 1rem 0 1.3rem; }
+    .roadmap-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; }
+    .roadmap-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: rgba(59, 130, 246, 0.18); color: var(--accent-cyan); font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .roadmap-card h3 { font-family: 'Outfit', sans-serif; font-size: 0.96rem; margin-bottom: 0.35rem; color: var(--text-primary); }
+    .roadmap-card p { font-size: 0.83rem; margin-bottom: 0; color: var(--text-secondary); }
+    @media (max-width: 820px) { .roadmap-grid { grid-template-columns: 1fr; } }
+
+    .diagram-box {
+      background: var(--code-bg); border: 1px solid var(--border-color); border-radius: 12px;
+      padding: 1rem 1.2rem; margin: 0.95rem 0 1.25rem;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent-cyan);
+      white-space: pre; overflow-x: auto; line-height: 1.55;
+    }
+
+    .info-table { width: 100%; border-collapse: collapse; margin: 0.85rem 0 1.25rem; background: var(--bg-card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+    .info-table th, .info-table td { padding: 0.65rem 0.9rem; text-align: left; font-size: 0.86rem; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); vertical-align: top; }
+    .info-table th { background: var(--code-bg); color: var(--accent-cyan); font-family: 'Outfit', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; }
+    .info-table tr:last-child td { border-bottom: none; }
+
+    .os-tab-bar { display: flex; gap: 0.5rem; margin: 1rem 0 0.55rem; }
+    .os-tab-btn { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); padding: 0.44rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; }
+    .os-tab-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .os-content { display: none; }
+    .os-content.active { display: block; }
+
+    .code-block-container { background: var(--code-bg); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin: 0.75rem 0 1.2rem; }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.95rem; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
+    .code-lang-badge { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--accent-cyan); font-weight: 600; }
+    .copy-btn { background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 0.22rem 0.62rem; border-radius: 6px; cursor: pointer; font-size: 0.74rem; font-weight: 600; }
+    .copy-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+    pre.code-content { padding: 0.95rem 1.15rem; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.83rem; color: #e2e8f0; line-height: 1.56; }
+
+    details.solution-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.8rem 1rem; margin: 0.8rem 0 1.25rem; }
+    details.solution-box summary { cursor: pointer; font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--accent-amber); font-size: 0.9rem; }
+
+    code { font-family: 'JetBrains Mono', monospace; background: rgba(148, 163, 184, 0.14); padding: 0.12rem 0.38rem; border-radius: 5px; font-size: 0.85em; color: var(--text-primary); }
+    pre code { background: transparent; padding: 0; color: inherit; }
+
+    .task-checklist { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; margin: 1.25rem 0; }
+    .task-checkbox-container { display: flex; align-items: flex-start; gap: 0.85rem; padding: 0.85rem 1.05rem; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-color); cursor: pointer; }
+    .task-checkbox-container.checked { border-color: var(--accent-green); background: rgba(16, 185, 129, 0.08); }
+    .custom-checkbox { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .task-checkbox-container.checked .custom-checkbox { background: var(--accent-green); border-color: var(--accent-green); }
+    .check-mark { width: 15px; height: 15px; fill: #fff; opacity: 0; }
+    .task-checkbox-container.checked .check-mark { opacity: 1; }
+    .task-label { display: block; font-weight: 600; color: var(--text-primary); font-size: 0.93rem; }
+    .task-desc { display: block; font-size: 0.83rem; color: var(--text-secondary); }
+
+    .quiz-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.2rem 1.3rem; margin-bottom: 1rem; }
+    .quiz-question { font-family: 'Outfit', sans-serif; font-weight: 700; margin-bottom: 0.75rem; font-size: 0.98rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.48rem; }
+    .quiz-option { padding: 0.68rem 0.95rem; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer; font-size: 0.89rem; color: var(--text-secondary); background: var(--bg-primary); }
+    .quiz-option:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+    .quiz-option.correct { background: rgba(16, 185, 129, 0.15); border-color: var(--accent-green); color: var(--accent-green-light); font-weight: 600; }
+    .quiz-option.incorrect { background: rgba(239, 68, 68, 0.15); border-color: var(--accent-red); color: #f87171; }
+    .quiz-feedback { margin-top: 0.55rem; font-size: 0.83rem; color: var(--text-secondary); display: none; }
+    .quiz-feedback.show { display: block; }
+
+    .cert-canvas-container { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 16px; padding: 1.6rem; margin-top: 1rem; }
+    .cert-input { width: 100%; max-width: 420px; padding: 0.7rem 1rem; border-radius: 10px; border: 2px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); font-size: 0.96rem; font-weight: 600; text-align: center; }
+    canvas#certCanvas { max-width: 100%; border-radius: 12px; border: 1px solid var(--border-color); }
+
+    .nav-bar { position: fixed; bottom: 0; left: var(--sidebar-width); right: 0; height: var(--footer-height); background: var(--bg-secondary); border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; }
+    .btn-nav { padding: 0.58rem 1.25rem; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn-prev { background: var(--bg-card); color: var(--text-primary); }
+    .btn-next { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .btn-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-logo">10</div>
+      <div>
+        <div class="brand-title">Lab 10: Agent-to-Agent (A2A) Protocol</div>
+        <div class="brand-subtitle">to_a2a() &bull; Agent Card Discovery &bull; RemoteA2aAgent + AgentTool</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="progress-bar-container"><div class="progress-bar-fill" id="progressBar"></div></div>
+      <span id="progressPercent">0%</span>
+      <button class="theme-toggle" onclick="toggleTheme()"><span id="themeIcon">🌙</span> Theme</button>
+    </div>
+  </header>
+
+  <div class="main-wrapper">
+    <aside class="sidebar">
+      <div class="sidebar-heading">Lab Roadmap (~20 min)</div>
+      <ul class="step-list" id="stepsList">
+        <li class="step-item active" onclick="goToStep(0)"><span class="step-number">1</span><span class="step-title">Lab Introduction &amp; A2A</span></li>
+        <li class="step-item" onclick="goToStep(1)"><span class="step-number">2</span><span class="step-title">Run Remote A2A Agent</span></li>
+        <li class="step-item" onclick="goToStep(2)"><span class="step-number">3</span><span class="step-title">Connect Supervisor Agent</span></li>
+        <li class="step-item" onclick="goToStep(3)"><span class="step-number">4</span><span class="step-title">Student Challenge (2 Remotes)</span></li>
+        <li class="step-item" onclick="goToStep(4)"><span class="step-number">5</span><span class="step-title">Knowledge Assessment</span></li>
+        <li class="step-item" onclick="goToStep(5)"><span class="step-number">6</span><span class="step-title">Completion Certificate</span></li>
+      </ul>
+    </aside>
+
+    <main class="content-area">
+      <!-- PANEL 0: INTRO -->
+      <section class="content-panel active" id="panel-0">
+        <span class="step-badge">Step 1 of 6 &bull; Introduction</span>
+        <h1>Welcome to Lab 10: Agent-to-Agent (A2A) Collaboration</h1>
+        <p class="subtitle">Expose an independent ADK agent over HTTP using the open <strong>A2A protocol</strong>, inspect its live <strong>Agent Card</strong>, and delegate tasks to it from a separate Supervisor agent running in another process.</p>
+
+        <div class="callout callout-purple">
+          <div class="callout-title">🎯 What This Lab Is About</div>
+          <div class="callout-content">
+            In real enterprises, different teams build and deploy their own AI agents independently (e.g., Market Ops owns <code>market_agent</code>; Customer Support owns <code>cme_support_supervisor</code>). <strong>A2A (Agent-to-Agent)</strong> is the open protocol that lets one agent discover another agent's capabilities via <code>/.well-known/agent-card.json</code> and delegate tasks over HTTP — without sharing Python codebases.
+          </div>
+        </div>
+
+        <h2>MCP vs. A2A — Quick Mental Model</h2>
+        <table class="info-table">
+          <thead><tr><th>Protocol</th><th>Connects</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><strong>MCP</strong> (Lab 5)</td><td>Agent &rarr; <strong>Tools / Data</strong></td><td>An agent calls a database or incident API tool.</td></tr>
+            <tr><td><strong>A2A</strong> (Lab 10)</td><td>Agent &rarr; <strong>Another Autonomous Agent</strong></td><td>A Supervisor agent delegates a task to a remote Market specialist agent running on port <code>8001</code>.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>What You Are Going to Do</h2>
+        <div class="roadmap-grid">
+          <div class="roadmap-card">
+            <div class="roadmap-num">1</div>
+            <h3>Start Remote Agent</h3>
+            <p>Serve <code>remote_agent/agent.py</code> with <code>uvicorn</code> on port <code>8001</code> and inspect its A2A Agent Card in your browser.</p>
+          </div>
+          <div class="roadmap-card">
+            <div class="roadmap-num">2</div>
+            <h3>Run Supervisor Agent</h3>
+            <p>Launch <code>main_agent</code> in <code>adk web</code> and watch it delegate market status queries across HTTP to port <code>8001</code>.</p>
+          </div>
+          <div class="roadmap-card">
+            <div class="roadmap-num">3</div>
+            <h3>Multi-Remote Challenge</h3>
+            <p>Wire TWO remote A2A agents (ports <code>8001</code> &amp; <code>8002</code>) into <code>student_challenge/supervisor_agent.py</code>.</p>
+          </div>
+        </div>
+
+        <div class="diagram-box">  Terminal 2 (adk web :8000)                         Terminal 1 (uvicorn :8001)
+  ┌──────────────────────────────┐   A2A over HTTP   ┌───────────────────────────────┐
+  │  main_agent                  │ ────────────────▶ │  remote_agent (to_a2a)        │
+  │  cme_support_supervisor      │   1. GET card     │  market_agent                 │
+  │  └─ AgentTool(RemoteA2aAgent)│   2. Send task    │  └─ get_market_status(symbol) │
+  └──────────────────────────────┘ ◀──────────────── └───────────────────────────────┘
+                                     Simulated status: NQ=OPEN, CL=CLOSED</div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t0_1">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Understood A2A vs. MCP and the 2-terminal architecture</span>
+              <span class="task-desc">Ready to install <code>google-adk[a2a]</code> and start the remote Market Agent.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- PANEL 1: REMOTE AGENT -->
+      <section class="content-panel" id="panel-1">
+        <span class="step-badge">Step 2 of 6 &bull; Terminal 1 (Remote A2A Server)</span>
+        <h1>Expose &amp; Run <code>remote_agent</code> on Port <code>8001</code></h1>
+        <p class="subtitle">Look how ADK turns any standard agent into an A2A HTTP service in a single line: <code>a2a_app = to_a2a(root_agent, port=8001)</code>.</p>
+
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">remote_agent/agent.py (Key Lines)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>from google.adk import Agent
+from google.adk.a2a.utils.agent_to_a2a import to_a2a
+from .tools import get_market_status
+
+root_agent = Agent(
+    name="market_agent",
+    model="gemini-2.5-flash",
+    description="Independent CME Market specialist agent...",
+    tools=[get_market_status],   # NQ: OPEN, ES: OPEN, CL: CLOSED, GC: OPEN
+)
+
+# Expose this ADK agent as an A2A-compliant HTTP server
+a2a_app = to_a2a(root_agent, port=8001)</code></pre>
+        </div>
+
+        <h2>1. Install A2A Extra &amp; Start Remote Agent (Terminal 1)</h2>
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="linux" onclick="switchOsTab('linux')">🐧 Linux / macOS / Cloud Shell</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+        </div>
+        <div class="os-content active" data-os="linux">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Terminal 1 — bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code>cd lab10_agent_2_agent
+pip install -r remote_agent/requirements.txt
+uvicorn remote_agent.agent:a2a_app --host 0.0.0.0 --port 8001</code></pre>
+          </div>
+        </div>
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Terminal 1 — PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code>cd lab10_agent_2_agent
+pip install -r remote_agent\requirements.txt
+uvicorn remote_agent.agent:a2a_app --host 0.0.0.0 --port 8001</code></pre>
+          </div>
+        </div>
+
+        <h2>2. Inspect the Live A2A Agent Card</h2>
+        <p>Keep Terminal 1 running and open this URL in your browser to see the machine-readable discovery card generated automatically by <code>to_a2a()</code>:</p>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Agent Card Discovery URL</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>http://localhost:8001/.well-known/agent-card.json</code></pre>
+        </div>
+
+        <div class="callout callout-green">
+          <div class="callout-title">✅ What You Should See</div>
+          <div class="callout-content">
+            A JSON document describing <code>"name": "market_agent"</code>, its description, skills, capabilities, and service URL (`http://localhost:8001`). Any A2A client uses this card to learn what the remote agent can do.
+          </div>
+        </div>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t1_1">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Remote Market Agent running on port <code>8001</code> &amp; Agent Card verified</span>
+              <span class="task-desc">Leave Terminal 1 running for the next step.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- PANEL 2: MAIN SUPERVISOR AGENT -->
+      <section class="content-panel" id="panel-2">
+        <span class="step-badge">Step 3 of 6 &bull; Terminal 2 (Supervisor Agent)</span>
+        <h1>Connect &amp; Run <code>main_agent</code> via A2A</h1>
+        <p class="subtitle">Now open a <strong>second terminal</strong> and launch <code>main_agent</code>, which discovers <code>market_agent</code> from its Agent Card and calls it as an <code>AgentTool</code>.</p>
+
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">main_agent/agent.py (How Delegation Works)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>from google.adk import Agent
+from google.adk.agents.remote_a2a_agent import RemoteA2aAgent, AGENT_CARD_WELL_KNOWN_PATH
+from google.adk.tools.agent_tool import AgentTool
+
+# 1. Point RemoteA2aAgent at the remote Agent Card URL
+remote_market_agent = RemoteA2aAgent(
+    name="remote_market_agent",
+    description="Remote CME Market specialist agent...",
+    agent_card=f"http://localhost:8001{AGENT_CARD_WELL_KNOWN_PATH}",
+)
+
+# 2. Wrap the remote agent as a callable ADK tool
+market_agent_tool = AgentTool(agent=remote_market_agent)
+
+# 3. Attach it to the Supervisor Agent
+root_agent = Agent(
+    name="cme_support_supervisor",
+    model="gemini-2.5-flash",
+    tools=[market_agent_tool],
+    ...
+)</code></pre>
+        </div>
+
+        <h2>Start <code>adk web .</code> in Terminal 2</h2>
+        <div class="os-tab-bar">
+          <button class="os-tab-btn active" data-os="linux" onclick="switchOsTab('linux')">🐧 Linux / macOS / Cloud Shell</button>
+          <button class="os-tab-btn" data-os="powershell" onclick="switchOsTab('powershell')">⚡ Windows (PowerShell)</button>
+        </div>
+        <div class="os-content active" data-os="linux">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Terminal 2 — bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code>cd lab10_agent_2_agent
+adk web .</code></pre>
+          </div>
+        </div>
+        <div class="os-content" data-os="powershell">
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">Terminal 2 — PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code>cd lab10_agent_2_agent
+adk web .</code></pre>
+          </div>
+        </div>
+
+        <h2>Test Prompts (Select <code>main_agent</code> in ADK Web)</h2>
+        <table class="info-table">
+          <thead><tr><th>#</th><th>Prompt to Ask</th><th>What Happens Across Terminals</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><em>"What is the market status of NQ?"</em></td><td>Supervisor delegates over A2A &rarr; Terminal 1 handles request &rarr; returns <strong>OPEN</strong>.</td></tr>
+            <tr><td>2</td><td><em>"Is CL currently open or closed?"</em></td><td>Delegates to <code>remote_market_agent</code> &rarr; returns <strong>CLOSED</strong>.</td></tr>
+            <tr><td>3</td><td><em>"Hello! What can you help me with?"</em></td><td>Answered directly by Supervisor (no remote A2A call needed!).</td></tr>
+            <tr><td>4</td><td><em>"Check market status for XYZ."</em></td><td>Delegates &rarr; returns <code>NOT_FOUND</code> cleanly without inventing a status.</td></tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t2_1">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Verified live A2A delegation between <code>main_agent</code> and <code>remote_agent</code></span>
+              <span class="task-desc">Watched Terminal 1 log incoming HTTP requests when Terminal 2 delegated market questions.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- PANEL 3: STUDENT CHALLENGE -->
+      <section class="content-panel" id="panel-3">
+        <span class="step-badge">Step 4 of 6 &bull; Student Challenge</span>
+        <h1>Student Challenge: Orchestrate TWO Remote A2A Agents</h1>
+        <p class="subtitle">Now scale up! Run two separate remote specialist agents (<code>exchange_agent</code> on port <code>8001</code> and <code>product_agent</code> on port <code>8002</code>) and wire BOTH into <code>student_challenge/supervisor_agent.py</code>.</p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">⚠️ Stop Previous Port 8001 Server First</div>
+          <div class="callout-content">
+            Press <code>Ctrl+C</code> in Terminal 1 to stop <code>remote_agent</code> before starting <code>student_challenge.exchange_agent</code> on port <code>8001</code>.
+          </div>
+        </div>
+
+        <h2>1. Start Both Remote A2A Specialists (2 Terminals)</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 1 — Exchange Info Agent (Port 8001)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>cd lab10_agent_2_agent
+uvicorn student_challenge.exchange_agent:a2a_app --host 0.0.0.0 --port 8001</code></pre>
+        </div>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 2 — Product Info Agent (Port 8002)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>cd lab10_agent_2_agent
+uvicorn student_challenge.product_agent:a2a_app --host 0.0.0.0 --port 8002</code></pre>
+        </div>
+        <p>Verify both Agent Cards in your browser: <code>http://localhost:8001/.well-known/agent-card.json</code> and <code>http://localhost:8002/.well-known/agent-card.json</code>.</p>
+
+        <h2>2. Complete the <code>#TODO</code>s in <code>student_challenge/supervisor_agent.py</code></h2>
+        <p>Create two <code>RemoteA2aAgent</code> instances (<code>exchange_info_agent</code> and <code>product_info_agent</code>), wrap each in <code>AgentTool(...)</code>, and pass both into <code>tools=[...]</code>.</p>
+
+        <details class="solution-box">
+          <summary>💡 Click to reveal Reference Solution for student_challenge/supervisor_agent.py</summary>
+          <div class="code-block-container">
+            <div class="code-header"><span class="code-lang-badge">student_challenge/supervisor_agent.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre class="code-content"><code># 1. Remote Exchange Agent (port 8001)
+exchange_info_agent = RemoteA2aAgent(
+    name="exchange_info_agent",
+    description="Remote specialist for CME exchange names, locations, and descriptions.",
+    agent_card=f"http://localhost:8001{AGENT_CARD_WELL_KNOWN_PATH}",
+)
+
+# 2. Remote Product Agent (port 8002)
+product_info_agent = RemoteA2aAgent(
+    name="product_info_agent",
+    description="Remote specialist for CME product symbols, names, and asset classes.",
+    agent_card=f"http://localhost:8002{AGENT_CARD_WELL_KNOWN_PATH}",
+)
+
+# 3. Wrap both remote agents as ADK tools
+exchange_agent_tool = AgentTool(agent=exchange_info_agent)
+product_agent_tool = AgentTool(agent=product_info_agent)
+
+# 4. Pass both into root_agent.tools:
+# tools=[exchange_agent_tool, product_agent_tool]</code></pre>
+          </div>
+        </details>
+
+        <h2>3. Test Multi-Agent Orchestration (Terminal 3)</h2>
+        <div class="code-block-container">
+          <div class="code-header"><span class="code-lang-badge">Terminal 3 — Launch ADK Web</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre class="code-content"><code>cd lab10_agent_2_agent/student_challenge
+adk web .</code></pre>
+        </div>
+        <table class="info-table">
+          <thead><tr><th>Prompt</th><th>Remote Agent(s) Invoked</th></tr></thead>
+          <tbody>
+            <tr><td><em>"What products are available on CME?"</em></td><td><code>product_info_agent</code> (Port <code>8002</code>)</td></tr>
+            <tr><td><em>"Where is NYMEX located and what is it known for?"</em></td><td><code>exchange_info_agent</code> (Port <code>8001</code>)</td></tr>
+            <tr><td><em>"Where is NYMEX located AND what products trade on it?"</em></td><td><strong>BOTH</strong> port <code>8001</code> + port <code>8002</code> combined into one answer!</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Quick Troubleshooting</h2>
+        <table class="info-table">
+          <thead><tr><th>Issue</th><th>Cause</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td><code>Connection refused (localhost:8001)</code></td><td>Remote <code>uvicorn</code> server not running</td><td>Start <code>uvicorn ... --port 8001</code> in Terminal 1 and keep it open.</td></tr>
+            <tr><td><code>ModuleNotFoundError: a2a</code></td><td>A2A extras not installed</td><td>Run <code>pip install "google-adk[a2a]"</code>.</td></tr>
+            <tr><td><code>Address already in use</code></td><td>Another server already using port <code>8001</code></td><td>Stop the previous Terminal 1 server with <code>Ctrl+C</code> first.</td></tr>
+          </tbody>
+        </table>
+
+        <ul class="task-checklist">
+          <li class="task-checkbox-container" data-task-id="t3_1">
+            <div class="custom-checkbox"><svg class="check-mark" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+            <div class="task-content">
+              <span class="task-label">Completed Student Challenge with 2 remote A2A agents</span>
+              <span class="task-desc">Verified the supervisor combines answers from both port <code>8001</code> and port <code>8002</code>.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- PANEL 4: QUIZ -->
+      <section class="content-panel" id="panel-4">
+        <span class="step-badge">Step 5 of 6 &bull; Assessment</span>
+        <h1>Knowledge Assessment</h1>
+        <p class="subtitle">Check your understanding of Google ADK's Agent-to-Agent (A2A) protocol.</p>
+
+        <div class="quiz-card">
+          <div class="quiz-question">1. Which ADK helper wraps an existing <code>Agent</code> into an A2A-compliant ASGI HTTP app?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true" data-feedback="Correct! to_a2a(root_agent, port=8001) generates the ASGI app and exposes the Agent Card automatically.">A) <code>to_a2a(root_agent, port=8001)</code></div>
+            <div class="quiz-option" data-correct="false" data-feedback="No — McpToolset connects to MCP servers, whereas to_a2a() exposes an ADK agent over A2A.">B) <code>McpToolset()</code></div>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">2. What URL path does a remote A2A agent expose so other agents can discover its name and capabilities?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true" data-feedback="Correct! AGENT_CARD_WELL_KNOWN_PATH resolves to /.well-known/agent-card.json.">A) <code>/.well-known/agent-card.json</code></div>
+            <div class="quiz-option" data-correct="false" data-feedback="No — A2A standardizes discovery at /.well-known/agent-card.json.">B) <code>/api/v1/tools.yaml</code></div>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">3. How does <code>main_agent/agent.py</code> allow <code>cme_support_supervisor</code> to call the remote Market Agent?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true" data-feedback="Correct! RemoteA2aAgent connects to the Agent Card URL, and AgentTool wraps it so the supervisor can invoke it as a tool.">A) Creates a <code>RemoteA2aAgent</code> pointing to the Agent Card URL and wraps it in <code>AgentTool</code>.</div>
+            <div class="quiz-option" data-correct="false" data-feedback="No — importing the Python module directly defeats remote A2A isolation across separate processes/services.">B) Directly imports <code>remote_agent/tools.py</code> into <code>main_agent</code>.</div>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-question">4. When should you use A2A vs. MCP?</div>
+          <div class="quiz-options">
+            <div class="quiz-option" data-correct="true" data-feedback="Correct! MCP connects an agent to tools/data; A2A connects an agent to another autonomous specialist agent.">A) Use <strong>MCP</strong> to connect an agent to tools/data, and <strong>A2A</strong> to delegate tasks to another autonomous agent.</div>
+            <div class="quiz-option" data-correct="false" data-feedback="No — MCP and A2A are complementary protocols built for different layers of an agentic architecture.">B) A2A replaces MCP and databases completely.</div>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: CERTIFICATE -->
+      <section class="content-panel" id="panel-5">
+        <span class="step-badge">Step 6 of 6 &bull; Certificate</span>
+        <h1>Completion Certificate</h1>
+        <p class="subtitle">Enter your name below to generate and download your Lab 10 completion certificate.</p>
+        <div class="cert-canvas-container">
+          <input type="text" id="studentNameInput" class="cert-input" placeholder="Enter Your Full Name" oninput="generateCertificate()">
+          <canvas id="certCanvas" width="800" height="460"></canvas>
+          <button class="btn-nav btn-next" onclick="downloadCertificate()">Download PNG Certificate</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="nav-bar">
+      <button class="btn-nav btn-prev" id="btnPrev" onclick="changeStep(-1)">← Previous</button>
+      <button class="btn-nav btn-next" id="btnNext" onclick="changeStep(1)">Next Step →</button>
+    </footer>
+  </div>
+
+  <script>
+    let currentStep = 0;
+    const totalSteps = 6;
+
+    function goToStep(stepIndex) {
+      if (stepIndex < 0 || stepIndex >= totalSteps) return;
+      document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
+      const targetPanel = document.getElementById(`panel-${stepIndex}`);
+      if (targetPanel) targetPanel.classList.add('active');
+      const stepItems = document.querySelectorAll('.step-item');
+      if (stepItems[stepIndex]) stepItems[stepIndex].classList.add('active');
+
+      currentStep = stepIndex;
+      document.getElementById('btnPrev').disabled = (currentStep === 0);
+      const btnNext = document.getElementById('btnNext');
+      btnNext.innerText = currentStep === totalSteps - 1 ? 'Completed 🎉' : 'Next Step →';
+      btnNext.disabled = (currentStep === totalSteps - 1);
+      const contentArea = document.querySelector('.content-area');
+      if (contentArea) contentArea.scrollTop = 0;
+      if (currentStep === totalSteps - 1) generateCertificate();
+    }
+
+    function changeStep(delta) { goToStep(currentStep + delta); }
+
+    function switchOsTab(os) {
+      document.querySelectorAll('.os-tab-btn').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-os') === os));
+      document.querySelectorAll('.os-content').forEach(block => block.classList.toggle('active', block.getAttribute('data-os') === os));
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('themeIcon').innerText = next === 'dark' ? '🌙' : '☀️';
+      if (currentStep === totalSteps - 1) generateCertificate();
+    }
+
+    function setupChecklists() {
+      document.querySelectorAll('.task-checkbox-container').forEach(el => {
+        el.addEventListener('click', () => {
+          el.classList.toggle('checked');
+          updateProgress();
+        });
+      });
+    }
+
+    function updateProgress() {
+      const all = document.querySelectorAll('.task-checkbox-container');
+      const done = document.querySelectorAll('.task-checkbox-container.checked');
+      const pct = all.length ? Math.round((done.length / all.length) * 100) : 0;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressPercent').innerText = `${pct}%`;
+
+      document.querySelectorAll('.content-panel').forEach((panel, idx) => {
+        const tasks = panel.querySelectorAll('.task-checkbox-container');
+        if (tasks.length > 0) {
+          const panelDone = Array.from(tasks).every(t => t.classList.contains('checked'));
+          const item = document.querySelectorAll('.step-item')[idx];
+          if (item) item.classList.toggle('completed', panelDone);
+        }
+      });
+    }
+
+    function setupQuizListeners() {
+      document.querySelectorAll('.quiz-option').forEach(opt => {
+        opt.addEventListener('click', function() {
+          const card = this.closest('.quiz-card');
+          card.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('correct', 'incorrect'));
+          this.classList.add(this.getAttribute('data-correct') === 'true' ? 'correct' : 'incorrect');
+          const fb = card.querySelector('.quiz-feedback');
+          if (fb) {
+            fb.textContent = this.getAttribute('data-feedback') || '';
+            fb.classList.add('show');
+          }
+        });
+      });
+    }
+
+    function copyCode(btn) {
+      const code = btn.closest('.code-block-container').querySelector('pre.code-content').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = orig; }, 1800);
+      });
+    }
+
+    function generateCertificate() {
+      const canvas = document.getElementById('certCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const name = document.getElementById('studentNameInput').value.trim() || 'Valued Developer';
+
+      ctx.fillStyle = '#0b0f19';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.fillText('GOOGLE AGENTIC AI DEVELOPER SERIES', canvas.width / 2, 76);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', canvas.width / 2, 122);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('This certifies that', canvas.width / 2, 168);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 32px Outfit, sans-serif';
+      ctx.fillText(name, canvas.width / 2, 220);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('has successfully completed Lab 10:', canvas.width / 2, 268);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 20px Outfit, sans-serif';
+      ctx.fillText('Agent-to-Agent (A2A) Protocol in Google ADK', canvas.width / 2, 308);
+
+      const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(`Issued on ${today}`, canvas.width / 2, 372);
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.font = 'bold 13px JetBrains Mono, monospace';
+      ctx.fillText('Verified: to_a2a() • Agent Card • RemoteA2aAgent + AgentTool', canvas.width / 2, 408);
+    }
+
+    function downloadCertificate() {
+      generateCertificate();
+      const a = document.createElement('a');
+      a.download = 'Lab10_A2A_Protocol_Certificate.png';
+      a.href = document.getElementById('certCanvas').toDataURL('image/png');
+      a.click();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupChecklists();
+      setupQuizListeners();
+      goToStep(0);
+    });
+  </script>
+</body>
+</html>
